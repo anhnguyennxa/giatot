@@ -25,6 +25,8 @@ export const WITHDRAW_STATUS = { PENDING: 'Đang xử lý', DONE: 'Hoàn tất',
 /** Mã yêu cầu rút tiền (RT00046) và nội dung chuyển khoản không dấu để đối chiếu sao kê. */
 export const withdrawCode = (id: number) => `RT${String(id).padStart(5, '0')}`;
 export const transferContent = (id: number) => `GIATOT ${withdrawCode(id)}`;
+/** Chế độ demo chi trả (mặc định): cho phép mã giao dịch giả lập DEMO..., đặt PAYOUT_MODE=live để tắt. */
+export const isPayoutDemo = () => process.env.PAYOUT_MODE !== 'live';
 
 export function toInt(v: unknown, fallback: number): number {
   const n = Number(v);

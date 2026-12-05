@@ -185,7 +185,7 @@ export default function SellerFinance() {
                 <td className="td">
                   <div>{t.note}{t.code && <span className="ml-1.5 text-xs text-muted">· {t.code}</span>}</div>
                   {t.bankInfo && <div className="text-xs text-muted">{t.bankInfo.replace(/\d{6,}/g, mask)}</div>}
-                  {t.transferRef && <div className="text-xs text-ok">Mã giao dịch ngân hàng: {t.transferRef}</div>}
+                  {t.transferRef && <div className="text-xs text-ok">Mã giao dịch ngân hàng: {t.transferRef}{t.transferRef.startsWith('DEMO') ? ' (giả lập demo)' : ''}</div>}
                   {t.rejectReason && <div className="text-xs text-red-700">Lý do: {t.rejectReason}. Đã hoàn tiền vào ví.</div>}
                   {t.status === 'Đã hủy' && <div className="text-xs text-muted">Bạn đã hủy yêu cầu, tiền đã hoàn vào ví.</div>}
                 </td>

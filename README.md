@@ -107,6 +107,12 @@ Mã voucher mẫu: `GIATOT50K`, `FREESHIP`, `GIAM40K`, `BASEUS50`, `YODY30`.
 5. Thẻ test: ngân hàng **NCB**, số thẻ `9704198526191432198`, tên `NGUYEN VAN A`, ngày phát hành `07/15`, OTP `123456`.
 6. **Chưa có khóa?** Backend tự chạy **cổng VNPay giả lập**: link thanh toán trỏ tới `/payment/vnpay-mock` trên frontend (nhập thẻ test + OTP như trên, hoặc hủy giao dịch). Máy chủ ký kết quả theo đúng định dạng VNPay (`POST /api/payments/vnpay/mock`) rồi chuyển về `/payment/vnpay-return`, nên phần kiểm tra chữ ký và cập nhật đơn vẫn chạy như thật. Điền `VNP_TMN_CODE` / `VNP_HASH_SECRET` là tự chuyển sang cổng Sandbox thật.
 
+## Chi trả rút tiền cho người bán
+
+- Người bán gửi yêu cầu rút → tiền bị tạm giữ → admin vào **Duyệt rút tiền**, mở hộp thoại chuyển khoản (mã VietQR + thông tin sao chép nhanh, nội dung `GIATOT RTxxxxx`), chuyển tiền rồi nhập **mã giao dịch ngân hàng** để duyệt; hoặc từ chối kèm lý do (tiền hoàn về ví).
+- **Chế độ demo (mặc định, `PAYOUT_MODE` để trống):** tài khoản ngân hàng trong dữ liệu mẫu là số giả, **không quét QR để chuyển tiền thật**. Trong hộp thoại bấm **Giả lập chuyển khoản** để tạo mã giao dịch `DEMO...` và tích xác nhận, rồi bấm *Xác nhận đã chuyển khoản*. Giao dịch được gắn nhãn "giả lập" ở cả hai phía.
+- **Chế độ thật:** đặt `PAYOUT_MODE=live`; nút giả lập biến mất và máy chủ từ chối mã `DEMO...`.
+
 ## Tích hợp GHN (Giao Hàng Nhanh)
 
 - Môi trường dev: <https://5sao.ghn.dev> → lấy **Token** và **ShopId**, điền `GHN_TOKEN`, `GHN_SHOP_ID`.

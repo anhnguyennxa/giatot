@@ -37,6 +37,8 @@ services:
         sync: false
       - key: GHN_SHOP_ID
         sync: false
+      - key: PAYOUT_MODE # bỏ trống = demo (giả lập chuyển khoản), live = chuyển khoản thật
+        sync: false
 
   - type: keyvalue
     name: giatot-redis

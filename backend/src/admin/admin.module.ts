@@ -4,7 +4,7 @@ import {
 import { ApprovalStatus, Prisma, ReturnStatus } from '@prisma/client';
 import { IsBoolean, IsInt, IsOptional, IsString, Min, MinLength } from 'class-validator';
 import { Roles } from '../common/auth';
-import { makeCode, PLATFORM_FEE_RATE, slugify, toInt, transferContent, withdrawCode, WITHDRAW_STATUS } from '../common/utils';
+import { isPayoutDemo, makeCode, PLATFORM_FEE_RATE, slugify, toInt, transferContent, withdrawCode, WITHDRAW_STATUS } from '../common/utils';
 import { OrdersModule, OrdersService } from '../orders/orders.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../redis/cache.service';
@@ -239,6 +239,7 @@ export class AdminService {
       }),
     ]);
     return {
+      demo: isPayoutDemo(),
       summary: {
         pendingCount: pending._count, pendingAmount: -(pending._sum.amount ?? 0),
         doneMonthCount: doneMonth._count, doneMonthAmount: -(doneMonth._sum.amount ?? 0),
@@ -264,6 +265,8 @@ export class AdminService {
     if (!approve && !reason?.trim()) throw new BadRequestException('Vui lòng nhập lý do từ chối');
     const ref = reference?.trim().toUpperCase() ?? '';
     if (approve && !/^[A-Z0-9.\-]{4,40}$/.test(ref)) throw new BadRequestException('Vui lòng nhập mã giao dịch ngân hàng (4-40 ký tự chữ/số)');
+    const simulated = ref.startsWith('DEMO');
+    if (approve && simulated && !isPayoutDemo()) throw new BadRequestException('Đang chạy chế độ thật: không dùng được mã giao dịch giả lập');
     const amount = -tx.amount;
     // Chỉ xử lý yêu cầu còn "Đang xử lý" (updateMany có điều kiện để không duyệt trùng).
     await this.prisma.$transaction(async (db) => {
@@ -284,7 +287,7 @@ export class AdminService {
       tx.shop.ownerId,
       approve ? 'Rút tiền thành công' : 'Yêu cầu rút tiền bị từ chối',
       approve
-        ? `${withdrawCode(tx.id)}: ${money} đã được chuyển về ${tx.bankInfo ? maskDigits(tx.bankInfo) : (tx.shop.bankAccount ? maskAccount(tx.shop.bankAccount) : 'tài khoản ngân hàng')}. Mã giao dịch ngân hàng: ${ref}.`
+        ? `${withdrawCode(tx.id)}: ${money} đã được chuyển về ${tx.bankInfo ? maskDigits(tx.bankInfo) : (tx.shop.bankAccount ? maskAccount(tx.shop.bankAccount) : 'tài khoản ngân hàng')}. Mã giao dịch ngân hàng: ${ref}${simulated ? ' (giả lập demo)' : ''}.`
         : `${withdrawCode(tx.id)}: yêu cầu rút ${money} bị từ chối: ${reason!.trim()}. Số tiền đã được hoàn lại vào ví shop.`,
       'SYSTEM',
     );

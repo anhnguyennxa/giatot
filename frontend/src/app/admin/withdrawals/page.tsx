@@ -16,7 +16,7 @@ interface Row {
   bankInfo: string | null; payee: Payee | null; rejectReason: string | null; transferRef: string | null; processedAt: string | null; createdAt: string;
   shop: { id: number; name: string; balance: number; bank: string | null; owner: { name: string; email: string } };
 }
-interface Data { summary: { pendingCount: number; pendingAmount: number; doneMonthCount: number; doneMonthAmount: number }; rows: Row[] }
+interface Data { demo: boolean; summary: { pendingCount: number; pendingAmount: number; doneMonthCount: number; doneMonthAmount: number }; rows: Row[] }
 
 const TABS: [string, string][] = [['PENDING', 'Chờ duyệt'], ['DONE', 'Đã chuyển'], ['REJECTED', 'Đã từ chối'], ['CANCELLED', 'Người bán hủy'], ['', 'Tất cả']];
 const ST: Record<string, [string, string]> = {
@@ -27,14 +27,22 @@ const ST: Record<string, [string, string]> = {
 };
 const REASONS = ['Thông tin tài khoản không khớp tên chủ shop', 'Shop đang có khiếu nại chưa xử lý', 'Nghi ngờ giao dịch bất thường'];
 const notifyTodos = () => window.dispatchEvent(new Event('admin:todos'));
+const isDemoRef = (r?: string | null) => !!r && r.startsWith('DEMO');
+/** Mã giao dịch giả lập: DEMO + thời gian + 3 số ngẫu nhiên, ví dụ DEMO261205154233817. */
+function demoRef() {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `DEMO${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}${Math.floor(100 + Math.random() * 900)}`;
+}
 
 /** Hộp thoại chuyển khoản: QR VietQR, thông tin sao chép nhanh, nhập mã giao dịch để duyệt. */
-function TransferDialog({ row, onClose, onDone }: { row: Row; onClose: () => void; onDone: () => void }) {
+function TransferDialog({ row, demo, onClose, onDone }: { row: Row; demo: boolean; onClose: () => void; onDone: () => void }) {
   const { toast } = useApp();
   const [qr, setQr] = useState<string | null>(null);
   const [ref, setRef] = useState('');
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [simulating, setSimulating] = useState(false);
   const p = row.payee;
   const payload = useMemo(
     () => (p ? vietQrPayload({ bankName: p.bankName, account: p.bankAccount, amount: row.amount, content: row.transferContent }) : null),
@@ -45,6 +53,16 @@ function TransferDialog({ row, onClose, onDone }: { row: Row; onClose: () => voi
   }, [payload]);
 
   const refOk = /^[A-Za-z0-9.\-]{4,40}$/.test(ref.trim());
+  // Demo: không chuyển tiền thật, chỉ tạo mã giao dịch giả lập và tích xác nhận giúp admin.
+  const simulate = () => {
+    setSimulating(true);
+    setTimeout(() => {
+      setRef(demoRef());
+      setChecked(true);
+      setSimulating(false);
+      toast('Đã giả lập chuyển khoản thành công, bấm "Xác nhận đã chuyển khoản" để duyệt');
+    }, 900);
+  };
   const approve = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!refOk || !checked) return;
@@ -62,6 +80,12 @@ function TransferDialog({ row, onClose, onDone }: { row: Row; onClose: () => voi
 
   return (
     <Modal title={`Chuyển khoản ${row.code} · ${row.shop.name}`} onClose={onClose} wide>
+      {demo && p && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-gold bg-gold-light px-3.5 py-3 text-[13px]">
+          <span className="flex-1"><b>Chế độ demo:</b> tài khoản nhận là dữ liệu mẫu, <b>đừng quét QR để chuyển tiền thật</b>. Dùng nút giả lập để tạo mã giao dịch demo.</span>
+          <button type="button" onClick={simulate} disabled={simulating || busy} className="btn-primary shrink-0 disabled:opacity-60">{simulating ? 'Đang chuyển khoản...' : 'Giả lập chuyển khoản'}</button>
+        </div>
+      )}
       {!p ? (
         <div className="rounded-md bg-red-50 px-3.5 py-3 text-[13px] text-red-700">Yêu cầu không có tài khoản nhận. Hãy từ chối để hoàn tiền cho người bán.</div>
       ) : (
@@ -98,12 +122,14 @@ function TransferDialog({ row, onClose, onDone }: { row: Row; onClose: () => voi
           <label className="label">Mã giao dịch ngân hàng (trên biên lai chuyển khoản)
             <input className="input uppercase" value={ref} onChange={(e) => setRef(e.target.value.toUpperCase())} placeholder="VD: FT26339123456" maxLength={40} />
             {ref && !refOk && <span className="text-xs text-red-700">Gồm 4-40 ký tự chữ, số, dấu chấm hoặc gạch ngang</span>}
+            {isDemoRef(ref) && <span className="text-xs text-warn">Mã giao dịch giả lập (demo), người bán sẽ thấy ghi chú này.</span>}
           </label>
           <label className="flex items-start gap-2 text-[13px]">
             <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 accent-[#D9480F]" />
             <span>Tôi đã chuyển đúng <b>{vnd(row.amount)}đ</b> vào tài khoản <b>{p.bankAccount}</b> ({p.bankName}).</span>
           </label>
-          <div className="flex justify-end gap-2">
+          {(!refOk || !checked) && <span className="-mt-1 text-xs text-muted">{!refOk ? 'Nhập mã giao dịch ngân hàng' : 'Tích ô xác nhận'} để duyệt{demo ? ' (hoặc bấm Giả lập chuyển khoản ở trên)' : ''}.</span>}
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button type="button" onClick={onClose} className="btn-ghost">Để sau</button>
             <button disabled={busy || !refOk || !checked} className="btn-primary disabled:opacity-50">{busy ? 'Đang duyệt...' : 'Xác nhận đã chuyển khoản'}</button>
           </div>
@@ -139,6 +165,7 @@ export default function AdminWithdrawals() {
   return (
     <>
       <PageTitle>Duyệt rút tiền người bán</PageTitle>
+      {data?.demo && <div className="rounded-md border border-gold bg-gold-light px-4 py-2.5 text-[13px]">Đang ở <b>chế độ demo chi trả</b>: duyệt bằng nút &quot;Giả lập chuyển khoản&quot;, không cần chuyển tiền thật. Đặt <code>PAYOUT_MODE=live</code> ở backend để dùng chuyển khoản thật.</div>}
       {data && (
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
           <Stat label="Yêu cầu chờ duyệt" value={data.summary.pendingCount} sub={`${vnd(data.summary.pendingAmount)}đ cần chuyển`} />
@@ -174,7 +201,7 @@ export default function AdminWithdrawals() {
                     </div>
                   ) : <div>Tài khoản nhận: <b>Không có</b></div>}
                   {pending && <div className="text-muted">Nội dung chuyển khoản: <b className="text-ink">{r.transferContent}</b> · Ví shop còn {vnd(r.shop.balance)}đ</div>}
-                  {r.transferRef && <div className="text-ok">Mã giao dịch ngân hàng: <b>{r.transferRef}</b></div>}
+                  {r.transferRef && <div className="text-ok">Mã giao dịch ngân hàng: <b>{r.transferRef}</b>{isDemoRef(r.transferRef) && <span className="ml-1.5 rounded bg-gold-light px-1.5 text-xs text-ink">giả lập</span>}</div>}
                   {r.rejectReason && <div className="text-red-700">Lý do từ chối: {r.rejectReason}</div>}
                 </div>
                 {pending && (rejecting === r.id ? (
@@ -197,7 +224,7 @@ export default function AdminWithdrawals() {
           })}
         </div>
       )}
-      {paying && <TransferDialog row={paying} onClose={() => setPaying(null)} onDone={() => { setPaying(null); reload(); notifyTodos(); }} />}
+      {paying && <TransferDialog row={paying} demo={!!data?.demo} onClose={() => setPaying(null)} onDone={() => { setPaying(null); reload(); notifyTodos(); }} />}
     </>
   );
 }
