@@ -2,7 +2,7 @@ import {
   BadRequestException, Body, Controller, Delete, Get, Header, Injectable, Module, Param, ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import { ApprovalStatus, Prisma, ReturnStatus } from '@prisma/client';
-import { IsBoolean, IsInt, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsDateString, IsInt, IsOptional, IsString, Matches, Min, MinLength, ValidateIf } from 'class-validator';
 import { Roles } from '../common/auth';
 import { isPayoutDemo, makeCode, PLATFORM_FEE_RATE, slugify, toInt, transferContent, withdrawCode, WITHDRAW_STATUS } from '../common/utils';
 import { OrdersModule, OrdersService } from '../orders/orders.module';
@@ -31,13 +31,40 @@ class VoucherDto {
   @IsOptional() @IsString() expiresAt?: string;
 }
 
+// Ảnh và liên kết: đường dẫn trong site (/...) hoặc URL http(s). Rỗng hoặc null là bỏ trống.
+const PATH_OR_URL = /^(\/|https?:\/\/)\S*$/;
+
 class BannerDto {
-  @IsString() @MinLength(3) title!: string;
-  @IsOptional() @IsString() subtitle?: string;
-  @IsOptional() @IsString() image?: string;
-  @IsOptional() @IsString() link?: string;
-  @IsOptional() @IsString() startsAt?: string;
-  @IsOptional() @IsString() endsAt?: string;
+  @IsString() @MinLength(3, { message: 'Tiêu đề tối thiểu 3 ký tự' }) title!: string;
+  @IsOptional() @IsString() subtitle?: string | null;
+  @IsOptional() @ValidateIf((_, v) => !!v) @Matches(PATH_OR_URL, { message: 'Ảnh phải là đường dẫn bắt đầu bằng / hoặc http(s)://' }) image?: string | null;
+  @IsOptional() @ValidateIf((_, v) => !!v) @Matches(PATH_OR_URL, { message: 'Liên kết phải bắt đầu bằng / hoặc http(s)://' }) link?: string | null;
+  @IsOptional() @ValidateIf((_, v) => !!v) @IsDateString({}, { message: 'Ngày bắt đầu không hợp lệ' }) startsAt?: string | null;
+  @IsOptional() @ValidateIf((_, v) => !!v) @IsDateString({}, { message: 'Ngày kết thúc không hợp lệ' }) endsAt?: string | null;
+}
+
+/** Sửa banner: mọi trường đều tùy chọn; gửi null hoặc chuỗi rỗng để xóa dòng phụ, ảnh, liên kết, ngày. */
+class BannerPatchDto {
+  @IsOptional() @IsString() @MinLength(3, { message: 'Tiêu đề tối thiểu 3 ký tự' }) title?: string;
+  @IsOptional() @IsString() subtitle?: string | null;
+  @IsOptional() @ValidateIf((_, v) => !!v) @Matches(PATH_OR_URL, { message: 'Ảnh phải là đường dẫn bắt đầu bằng / hoặc http(s)://' }) image?: string | null;
+  @IsOptional() @ValidateIf((_, v) => !!v) @Matches(PATH_OR_URL, { message: 'Liên kết phải bắt đầu bằng / hoặc http(s)://' }) link?: string | null;
+  @IsOptional() @ValidateIf((_, v) => !!v) @IsDateString({}, { message: 'Ngày bắt đầu không hợp lệ' }) startsAt?: string | null;
+  @IsOptional() @ValidateIf((_, v) => !!v) @IsDateString({}, { message: 'Ngày kết thúc không hợp lệ' }) endsAt?: string | null;
+  @IsOptional() @IsBoolean() active?: boolean;
+}
+
+/** Chuẩn hóa dữ liệu banner: chuỗi rỗng thành null, ngày thành Date; undefined giữ nguyên (không đổi). */
+function bannerData(dto: Partial<BannerDto>) {
+  const text = (v: string | null | undefined) => (v === undefined ? undefined : v?.trim() || null);
+  const day = (v: string | null | undefined) => (v === undefined ? undefined : v ? new Date(v) : null);
+  const data = {
+    title: dto.title?.trim(),
+    subtitle: text(dto.subtitle), image: text(dto.image), link: text(dto.link),
+    startsAt: day(dto.startsAt), endsAt: day(dto.endsAt),
+  };
+  if (data.startsAt && data.endsAt && data.endsAt <= data.startsAt) throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu');
+  return data;
 }
 
 const DAY = 86400_000;
@@ -301,18 +328,20 @@ export class AdminService {
 
   async createBanner(dto: BannerDto) {
     const count = await this.prisma.banner.count();
-    const b = await this.prisma.banner.create({
-      data: { ...dto, position: count, startsAt: dto.startsAt ? new Date(dto.startsAt) : null, endsAt: dto.endsAt ? new Date(dto.endsAt) : null },
-    });
+    const b = await this.prisma.banner.create({ data: { ...bannerData(dto), title: dto.title.trim(), position: count } });
     await this.bust();
     return b;
   }
 
-  async updateBanner(id: number, dto: Partial<BannerDto> & { active?: boolean }) {
-    const b = await this.prisma.banner.update({
-      where: { id },
-      data: { ...dto, startsAt: dto.startsAt ? new Date(dto.startsAt) : undefined, endsAt: dto.endsAt ? new Date(dto.endsAt) : undefined },
-    });
+  async updateBanner(id: number, dto: BannerPatchDto) {
+    const cur = await this.prisma.banner.findUnique({ where: { id } });
+    if (!cur) throw new BadRequestException('Không tìm thấy banner');
+    const data = bannerData(dto);
+    // Kiểm tra khoảng ngày cả khi chỉ sửa một đầu.
+    const start = data.startsAt === undefined ? cur.startsAt : data.startsAt;
+    const end = data.endsAt === undefined ? cur.endsAt : data.endsAt;
+    if (start && end && end <= start) throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu');
+    const b = await this.prisma.banner.update({ where: { id }, data: { ...data, active: dto.active } });
     await this.bust();
     return b;
   }
@@ -420,7 +449,7 @@ export class AdminController {
 
   @Get('banners') banners() { return this.s.banners(); }
   @Post('banners') createBanner(@Body() dto: BannerDto) { return this.s.createBanner(dto); }
-  @Patch('banners/:id') updateBanner(@Param('id', ParseIntPipe) id: number, @Body() dto: Partial<BannerDto> & { active?: boolean }) { return this.s.updateBanner(id, dto); }
+  @Patch('banners/:id') updateBanner(@Param('id', ParseIntPipe) id: number, @Body() dto: BannerPatchDto) { return this.s.updateBanner(id, dto); }
   @Post('banners/:id/move') moveBanner(@Param('id', ParseIntPipe) id: number, @Body('dir') dir: number) { return this.s.moveBanner(id, Number(dir)); }
   @Delete('banners/:id') deleteBanner(@Param('id', ParseIntPipe) id: number) { return this.s.deleteBanner(id); }
 

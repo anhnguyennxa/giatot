@@ -33,7 +33,8 @@ export class CatalogService {
       const now = new Date();
       const [banners, categories, flash, malls, suggestions] = await Promise.all([
         this.prisma.banner.findMany({
-          where: { active: true, OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+          // Chỉ banner đang trong thời gian chạy (đã tới ngày bắt đầu, chưa qua ngày kết thúc).
+          where: { active: true, AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: now } }] }] },
           orderBy: { position: 'asc' },
         }),
         this.prisma.category.findMany({ where: { visible: true, parentId: null }, orderBy: { sortOrder: 'asc' } }),

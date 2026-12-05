@@ -35,7 +35,8 @@
 **Quản trị** (`/admin`)
 - Tổng quan nền tảng (GMV 7 ngày), duyệt người bán & gắn nhãn Mall, khóa/mở khóa người dùng
 - Danh mục / danh mục con / thương hiệu, duyệt hoặc gỡ sản phẩm, voucher sàn
-- Phân xử khiếu nại & hoàn tiền, quản lý banner trang chủ, báo cáo doanh thu (xuất CSV)
+- Phân xử khiếu nại & hoàn tiền, báo cáo doanh thu (xuất CSV)
+- Banner trang chủ: thêm / **sửa** (xem trước trực tiếp, chọn ảnh có sẵn, liên kết nhanh, ngày bắt đầu-kết thúc, ẩn/hiện), sắp xếp, xóa; trang chủ chỉ hiện banner đang trong thời gian chạy
 - **Duyệt rút tiền** của người bán: hộp thoại chuyển khoản có **mã VietQR** (tạo ngay trên máy theo chuẩn NAPAS, quét bằng app ngân hàng là tự điền người nhận, số tiền, nội dung `GIATOT RTxxxxx`), nút sao chép từng thông tin; duyệt bắt buộc nhập **mã giao dịch ngân hàng**; hoặc từ chối kèm lý do (tiền tự hoàn lại ví shop); lọc theo trạng thái, tìm theo mã/shop/số TK/mã GD; người bán nhận thông báo kết quả
 
 ## Cấu trúc thư mục
