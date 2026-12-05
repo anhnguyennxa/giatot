@@ -21,7 +21,7 @@ export const LIVE_PRODUCT: Prisma.ProductWhereInput = {
 
 export interface ProductQuery {
   q?: string; categoryId?: string; brandId?: string; shopId?: string; minPrice?: string; maxPrice?: string;
-  minRating?: string; freeShip?: string; sort?: string; page?: string; limit?: string;
+  minRating?: string; freeShip?: string; mall?: string; sort?: string; page?: string; limit?: string;
 }
 
 @Injectable()
@@ -73,6 +73,7 @@ export class CatalogService {
     if (q.minPrice || q.maxPrice) and.push({ price: { gte: q.minPrice ? toInt(q.minPrice, 0) : undefined, lte: q.maxPrice ? toInt(q.maxPrice, 0) : undefined } });
     if (q.minRating) and.push({ rating: { gte: Number(q.minRating) || 0 } });
     if (q.freeShip === 'true') and.push({ freeShip: true });
+    if (q.mall === '1' || q.mall === 'true') and.push({ shop: { isMall: true } });
     if (and.length) where.AND = and;
 
     const orderBy: Prisma.ProductOrderByWithRelationInput =

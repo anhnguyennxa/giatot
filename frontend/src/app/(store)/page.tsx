@@ -18,7 +18,12 @@ interface Home {
 }
 
 const MALL_PAL = [['#FDEDE4', '#B23A0B'], ['#FFF3D1', '#8A6100'], ['#E7F5EC', '#15803D'], ['#EDE9F7', '#4B3A9C'], ['#E6F0FB', '#1F4E9C'], ['#F7E8F1', '#9A2F6B'], ['#F3EBE0', '#6B4524'], ['#E2F3F1', '#0F6B62']];
-const SORTS = ['Phổ biến', 'Mới nhất', 'Giá thấp', 'Giá cao'];
+// Banner dọc khu Mall (ảnh lấy từ khu Mall trên Shopee, frontend/public/images/banners)
+const MALL_BANNERS: Banner[] = [
+  { id: -1, title: 'Săn deal siêu hot · Giảm đến 50%', subtitle: 'Giá Tốt Mall', image: '/images/banners/mall-1.jpg', link: '/search?mall=1', position: 0, active: true, startsAt: null, endsAt: null },
+  { id: -2, title: 'Hàng mới về sàn · Voucher giảm 25%', subtitle: 'Giá Tốt Mall', image: '/images/banners/mall-2.jpg', link: '/search?mall=1&sort=newest', position: 1, active: true, startsAt: null, endsAt: null },
+];
+const SORTS =['Phổ biến', 'Mới nhất', 'Giá thấp', 'Giá cao'];
 
 export default function HomePage() {
   const { data, error, loading } = useApi<Home>('/home');
@@ -106,10 +111,15 @@ export default function HomePage() {
             <b className="text-lg font-extrabold text-brand">GIÁ TỐT MALL</b>
             <span className="flex flex-wrap gap-3.5 text-xs text-muted"><span>✓ Chính hãng 100%</span><span>✓ Đổi trả 15 ngày</span><span>✓ Giao nhanh</span></span>
           </div>
-          <div className="grid gap-3 md:grid-cols-[1fr_2fr]">
-            <div className="flex min-h-48 flex-col justify-end rounded-lg bg-[linear-gradient(135deg,#FDEDE4,#FFF3D1)] p-4">
-              <span className="text-xs text-muted">Giá Tốt Mall</span>
-              <b className="text-xl text-brand">Thương hiệu chính hãng, ưu đãi đến 40%</b>
+          <div className="grid items-start gap-3 md:grid-cols-[minmax(0,280px)_1fr]">
+            <div className="flex flex-col overflow-hidden rounded-lg bg-[linear-gradient(135deg,#FDEDE4,#FFF3D1)]">
+              <div className="mx-auto aspect-[5/6] w-full max-w-[340px]">
+                <BannerSlider banners={MALL_BANNERS} interval={5000} />
+              </div>
+              <div className="flex flex-col p-4">
+                <span className="text-xs text-muted">Giá Tốt Mall</span>
+                <b className="text-lg leading-snug text-brand">Thương hiệu chính hãng, ưu đãi đến 40%</b>
+              </div>
             </div>
             <div className="grid gap-2.5" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(130px,1fr))' }}>
               {data.malls.map((m, i) => {

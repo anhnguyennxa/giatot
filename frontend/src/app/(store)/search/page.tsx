@@ -19,6 +19,7 @@ function SearchInner() {
   const [maxPrice, setMaxPrice] = useState(Number(sp.get('maxPrice')) || 2000000);
   const minRating = Number(sp.get('minRating')) || 0;
   const freeShip = sp.get('freeShip') === 'true';
+  const mall = sp.get('mall') === '1';
   const page = Number(sp.get('page')) || 1;
 
   const update = (patch: Record<string, string | number | boolean | null>) => {
@@ -61,6 +62,10 @@ function SearchInner() {
         <label className="flex cursor-pointer items-center gap-2 text-[13px]">
           <input type="checkbox" checked={freeShip} onChange={() => update({ freeShip: !freeShip })} className="accent-brand" />
           Miễn phí vận chuyển
+        </label>
+        <label className="flex cursor-pointer items-center gap-2 text-[13px]">
+          <input type="checkbox" checked={mall} onChange={() => update({ mall: mall ? null : '1' })} className="accent-brand" />
+          Chỉ hàng Giá Tốt Mall
         </label>
         <button onClick={() => { setMaxPrice(2000000); router.push(q ? `/search?q=${encodeURIComponent(q)}` : '/search'); }} className="btn-ghost">Xóa bộ lọc</button>
       </aside>
