@@ -4,13 +4,19 @@
 
 ![Nhận diện thương hiệu](docs/thiet-ke/logo-gia-tot.png)
 
+📘 **Hướng dẫn sử dụng chi tiết cho người mua, người bán và quản trị viên: [HUONG_DAN_SU_DUNG.md](HUONG_DAN_SU_DUNG.md)**
+
 ## Bản chạy thử
 
 | | Link |
 |---|---|
 | Website | <https://giatot-bctm.vercel.app> |
 | API | <https://giatot-api.onrender.com/api> (kiểm tra: [`/api/health`](https://giatot-api.onrender.com/api/health)) |
+| Website (cục bộ) | <http://localhost:3000> |
+| API (cục bộ) | <http://localhost:4000/api> (kiểm tra: [`/api/health`](http://localhost:4000/api/health)) |
 | Mã nguồn | <https://github.com/anhnguyennxa/giatot> |
+
+Hai địa chỉ cục bộ dùng được sau khi chạy hệ thống trên máy theo mục [Chạy trên máy](#chạy-trên-máy-development).
 
 Đăng nhập bằng [tài khoản mẫu](#tài-khoản-mẫu-mật-khẩu-123456) (mật khẩu `123456`), ví dụ Quản trị: `admin@giatot.vn`.
 API chạy gói miễn phí của Render nên tự ngủ khi không có truy cập: lần mở đầu tiên có thể mất 30-60 giây. Thanh toán VNPay và vận chuyển GHN đang ở chế độ giả lập, rút tiền ở chế độ demo.
