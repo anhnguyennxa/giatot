@@ -84,6 +84,11 @@ export default function HomePage() {
             <Countdown to={data.flashEndsAt} />
             <Link href="/search?sort=bestseller" className="ml-auto text-sm text-brand">Xem tất cả ›</Link>
           </div>
+          <Link href="/search?sort=bestseller" className="mb-3.5 block overflow-hidden rounded-lg" aria-label="Flash Sale - Deal chớp nhoáng">
+            {/* Ảnh banner lấy từ trang Flash Sale của Shopee */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/banners/flash-sale.jpg" alt="Flash Sale - Deal chớp nhoáng" className="aspect-[5/1] w-full object-cover" />
+          </Link>
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))' }}>
             {data.flash.map((p) => {
               const soldPct = Math.min(95, Math.round((p.sold / (p.sold + p.stock + 1)) * 100));
