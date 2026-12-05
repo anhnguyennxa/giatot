@@ -24,26 +24,62 @@ function signData(params: Params): string {
     .join('&');
 }
 
+/*
+ * Chế độ giả lập: khi chưa có VNP_TMN_CODE / VNP_HASH_SECRET, link thanh toán trỏ tới trang
+ * /payment/vnpay-mock của frontend. Trang này gọi POST /payments/vnpay/mock để máy chủ ký kết quả
+ * giống hệt VNPay trả về, nên luồng Return URL, kiểm tra chữ ký và cập nhật đơn vẫn chạy như thật.
+ */
+const MOCK_TMN = 'GIATOTDEMO';
+const MOCK_SECRET = 'giatot-vnpay-mock-secret';
+
 @Injectable()
 export class VnpayService {
   private readonly logger = new Logger('VNPay');
-  private readonly tmnCode = process.env.VNP_TMN_CODE || '';
-  private readonly secret = process.env.VNP_HASH_SECRET || '';
-  private readonly url = process.env.VNP_URL || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
+  private readonly configured_ = !!process.env.VNP_TMN_CODE && !!process.env.VNP_HASH_SECRET;
+  private readonly tmnCode = this.configured_ ? process.env.VNP_TMN_CODE! : MOCK_TMN;
+  private readonly secret = this.configured_ ? process.env.VNP_HASH_SECRET! : MOCK_SECRET;
   private readonly returnUrl = process.env.VNP_RETURN_URL || 'http://localhost:3000/payment/vnpay-return';
+  private readonly url = this.configured_
+    ? process.env.VNP_URL || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'
+    : `${new URL(this.returnUrl).origin}/payment/vnpay-mock`;
+
+  constructor() {
+    if (!this.configured_) this.logger.warn('Chưa cấu hình VNP_TMN_CODE / VNP_HASH_SECRET → dùng cổng VNPay giả lập');
+  }
 
   get configured() {
-    return !!this.tmnCode && !!this.secret;
+    return this.configured_;
   }
 
   private hmac(data: string) {
     return crypto.createHmac('sha512', this.secret).update(Buffer.from(data, 'utf-8')).digest('hex');
   }
 
+  /**
+   * Cổng giả lập: nhận lại đúng bộ tham số của link thanh toán (đã ký), trả về Return URL đã ký
+   * như VNPay. Chỉ dùng khi chưa cấu hình khóa thật.
+   */
+  mockComplete(query: Params, success: boolean): string | null {
+    if (this.configured_ || !this.verify(query)) return null;
+    const now = new Date();
+    const params: Params = {
+      vnp_Amount: query.vnp_Amount,
+      vnp_BankCode: 'NCB',
+      vnp_BankTranNo: `VNP${Date.now()}`,
+      vnp_CardType: 'ATM',
+      vnp_OrderInfo: query.vnp_OrderInfo,
+      vnp_PayDate: vnDate(now),
+      vnp_ResponseCode: success ? '00' : '24',
+      vnp_TmnCode: this.tmnCode,
+      vnp_TransactionNo: success ? String(10000000 + Math.floor(Math.random() * 89999999)) : '0',
+      vnp_TransactionStatus: success ? '00' : '02',
+      vnp_TxnRef: query.vnp_TxnRef,
+    };
+    const data = signData(params);
+    return `${this.returnUrl}?${data}&vnp_SecureHash=${this.hmac(data)}`;
+  }
+
   createPaymentUrl(opts: { txnRef: string; amount: number; orderInfo: string; ipAddr: string; bankCode?: string }): string {
-    if (!this.configured) {
-      this.logger.warn('Chưa cấu hình VNP_TMN_CODE / VNP_HASH_SECRET');
-    }
     const now = new Date();
     const params: Params = {
       vnp_Version: '2.1.0',

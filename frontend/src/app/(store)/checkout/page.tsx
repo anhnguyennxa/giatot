@@ -140,8 +140,10 @@ function Checkout() {
           </div>
           {pay === 'VNPAY' && (
             <p className="rounded-md bg-gold-light p-3 text-xs leading-relaxed text-gold-dark">
-              Bạn sẽ được chuyển sang cổng VNPay Sandbox. Thẻ test: NCB · 9704198526191432198 · NGUYEN VAN A · 07/15 · OTP 123456.
-              {quote && !quote.vnpayReady && ' (Máy chủ chưa cấu hình VNP_TMN_CODE/VNP_HASH_SECRET.)'}
+              {quote && !quote.vnpayReady
+                ? 'Chế độ demo: máy chủ chưa có khóa VNPay Sandbox nên bạn sẽ thanh toán trên cổng giả lập (không trừ tiền thật).'
+                : 'Bạn sẽ được chuyển sang cổng VNPay Sandbox.'}
+              {' '}Thẻ test: NCB · 9704198526191432198 · NGUYEN VAN A · 07/15 · OTP 123456.
             </p>
           )}
           <label className="label">Lời nhắn cho người bán<input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Không bắt buộc" /></label>

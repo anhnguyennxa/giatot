@@ -103,6 +103,7 @@ Mã voucher mẫu: `GIATOT50K`, `FREESHIP`, `GIAM40K`, `BASEUS50`, `YODY30`.
 3. Luồng: `POST /api/checkout` (paymentMethod `VNPAY`) → trả về `paymentUrl` đã ký HMAC-SHA512 → người dùng thanh toán → VNPay chuyển về `/payment/vnpay-return` → frontend gọi `GET /api/payments/vnpay/return` để xác thực chữ ký và cập nhật đơn.
 4. **IPN** (server-to-server): khai báo URL `https://<api>/api/payments/vnpay/ipn` trong trang quản lý merchant sandbox. Xử lý idempotent, trả `RspCode` theo chuẩn VNPay.
 5. Thẻ test: ngân hàng **NCB**, số thẻ `9704198526191432198`, tên `NGUYEN VAN A`, ngày phát hành `07/15`, OTP `123456`.
+6. **Chưa có khóa?** Backend tự chạy **cổng VNPay giả lập**: link thanh toán trỏ tới `/payment/vnpay-mock` trên frontend (nhập thẻ test + OTP như trên, hoặc hủy giao dịch). Máy chủ ký kết quả theo đúng định dạng VNPay (`POST /api/payments/vnpay/mock`) rồi chuyển về `/payment/vnpay-return`, nên phần kiểm tra chữ ký và cập nhật đơn vẫn chạy như thật. Điền `VNP_TMN_CODE` / `VNP_HASH_SECRET` là tự chuyển sang cổng Sandbox thật.
 
 ## Tích hợp GHN (Giao Hàng Nhanh)
 
@@ -135,7 +136,7 @@ Dùng làm cache cho trang chủ, danh mục, kết quả tìm kiếm, chi tiế
 | Danh mục | `GET /home`, `GET /categories`, `GET /products?q=&categoryId=&sort=`, `GET /products/:id`, `GET /shops/:id` |
 | Người mua | `/cart`, `/addresses`, `/wishlist`, `/vouchers`, `/check-in`, `/notifications` |
 | Đặt hàng | `POST /checkout/quote`, `POST /checkout`, `GET /orders`, `POST /orders/:id/{cancel,received,pay,return}`, `POST /reviews` |
-| Thanh toán | `GET /payments/vnpay/return`, `GET /payments/vnpay/ipn` |
+| Thanh toán | `GET /payments/vnpay/return`, `GET /payments/vnpay/ipn`, `POST /payments/vnpay/mock` (chế độ giả lập) |
 | Vận chuyển | `GET /shipping/{provinces,districts,wards}`, `POST /shipping/fee`, `POST /shipping/ghn/webhook` |
 | Người bán | `/seller/{overview,products,orders,vouchers,finance,analytics,shop}` |
 | Quản trị | `/admin/{overview,shops,users,categories,products,vouchers,returns,banners,reports}` |

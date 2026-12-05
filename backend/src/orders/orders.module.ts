@@ -246,6 +246,16 @@ export class OrdersService {
     return { paymentUrl: this.vnpay.createPaymentUrl({ txnRef: payment.txnRef, amount: o.total, orderInfo: `Thanh toan don hang ${o.code}`, ipAddr: ip }) };
   }
 
+  /** Cổng giả lập: chỉ chủ giao dịch mới hoàn tất được, chữ ký link thanh toán phải hợp lệ. */
+  async mockVnpay(userId: number, query: Record<string, string>, success: boolean) {
+    if (this.vnpay.configured) throw new BadRequestException('Đã cấu hình VNPay Sandbox, hãy thanh toán trên cổng thật');
+    const payment = await this.prisma.payment.findUnique({ where: { txnRef: String(query.vnp_TxnRef ?? '') } });
+    if (!payment || payment.userId !== userId) throw new NotFoundException('Không tìm thấy giao dịch');
+    const returnUrl = this.vnpay.mockComplete(query, success);
+    if (!returnUrl) throw new BadRequestException('Link thanh toán không hợp lệ');
+    return { returnUrl };
+  }
+
   // ---------------- VNPay callback ----------------
   async handleVnpay(query: Record<string, string>): Promise<{ RspCode: string; Message: string; orders?: string[]; success?: boolean }> {
     if (!this.vnpay.verify(query)) return { RspCode: '97', Message: 'Invalid signature' };
@@ -448,6 +458,10 @@ export class OrdersController {
   @Public() @Get('payments/vnpay/ipn') async vnpIpn(@Query() q: Record<string, string>) {
     const r = await this.orders.handleVnpay(q);
     return { RspCode: r.RspCode, Message: r.Message };
+  }
+  /** Cổng VNPay giả lập (chỉ khi chưa cấu hình khóa sandbox): trả về Return URL đã ký. */
+  @Post('payments/vnpay/mock') vnpMock(@CurrentUser() u: AuthUser, @Body() body: { query?: Record<string, string>; success?: boolean }) {
+    return this.orders.mockVnpay(u.id, body.query ?? {}, body.success === true);
   }
   @Public() @Post('shipping/ghn/webhook') ghnWebhook(@Body() body: { OrderCode?: string; Status?: string }) { return this.orders.ghnWebhook(body); }
 }
