@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { BannerCard, BannerSlider } from '@/components/BannerSlider';
 import { Countdown, ErrorBox, Loading, ProductGrid, ProductImage } from '@/components/ui';
 import { useApi } from '@/lib/api';
 import { discountPct, initials, vnd } from '@/lib/format';
@@ -16,11 +17,6 @@ interface Home {
   suggestions: ProductCard[];
 }
 
-const BANNER_BG = [
-  'bg-[linear-gradient(120deg,#D9480F,#F07A3C)] text-white',
-  'bg-[linear-gradient(120deg,#FFC233,#FFD970)] text-ink',
-  'bg-[linear-gradient(120deg,#1F1A17,#4A423D)] text-white',
-];
 const MALL_PAL = [['#FDEDE4', '#B23A0B'], ['#FFF3D1', '#8A6100'], ['#E7F5EC', '#15803D'], ['#EDE9F7', '#4B3A9C'], ['#E6F0FB', '#1F4E9C'], ['#F7E8F1', '#9A2F6B'], ['#F3EBE0', '#6B4524'], ['#E2F3F1', '#0F6B62']];
 const SORTS = ['Phổ biến', 'Mới nhất', 'Giá thấp', 'Giá cao'];
 
@@ -39,26 +35,25 @@ export default function HomePage() {
   if (loading) return <Loading />;
   if (error || !data) return <ErrorBox message={`Không tải được trang chủ: ${error}. Kiểm tra backend đã chạy chưa.`} />;
 
-  const [main, ...side] = data.banners;
+  // Banner phụ là 2 banner cuối (khi có từ 3 banner), các banner còn lại chạy trong slider.
+  const sideCount = data.banners.length >= 3 ? 2 : 0;
+  const slides = data.banners.slice(0, data.banners.length - sideCount);
+  const side = data.banners.slice(data.banners.length - sideCount);
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="grid gap-2 md:grid-cols-[2fr_1fr]">
-        {main && (
-          <Link href={main.link || '/search'} className={`flex h-56 flex-col justify-end rounded-lg p-6 ${BANNER_BG[0]}`}>
-            <span className="text-sm opacity-90">{main.subtitle}</span>
-            <b className="mt-1 text-3xl font-extrabold">{main.title}</b>
-          </Link>
-        )}
-        <div className="grid gap-2">
-          {side.slice(0, 2).map((b, i) => (
-            <Link key={b.id} href={b.link || '/search'} className={`flex flex-col justify-end rounded-lg p-4 ${BANNER_BG[i + 1]}`}>
-              <span className="text-xs opacity-80">{b.subtitle}</span>
-              <b className="text-lg">{b.title}</b>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {data.banners.length > 0 && (
+        <section className={`grid gap-2 ${side.length ? 'md:grid-cols-[2fr_1fr]' : ''}`}>
+          <div className="aspect-[10/3] w-full">
+            <BannerSlider banners={slides} />
+          </div>
+          {side.length > 0 && (
+            <div className="hidden grid-rows-2 gap-2 md:grid">
+              {side.map((b, i) => <BannerCard key={b.id} b={b} i={i + 1} className="h-full" />)}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="card p-4">
         <div className="section-title mb-3">Danh mục</div>

@@ -274,9 +274,14 @@ async function main() {
   });
   await prisma.banner.createMany({
     data: [
-      { title: 'Siêu sale 11.11 · Giảm đến 50%', subtitle: 'Săn deal mỗi khung giờ', position: 0, link: '/search?sort=bestseller' },
-      { title: 'Giá Tốt Mall: thương hiệu chính hãng', subtitle: 'Ưu đãi đến 40%', position: 1, link: '/search?mall=1' },
-      { title: 'Miễn phí vận chuyển toàn quốc', subtitle: 'Đơn từ 150.000đ', position: 2, link: '/vouchers' },
+      // Các banner đầu chạy trong slider, 2 banner cuối là banner phụ bên phải. Ảnh lấy từ Shopee (frontend/public/images/banners).
+      { title: 'Phấn nước Maybelline Superstay · Ưu đãi đến 40%', subtitle: 'Sắc đẹp', image: '/images/banners/maybelline.jpg', position: 0, link: `/category/${cats[5].c.id}` },
+      { title: 'Đón mùa lễ hội, thơm nhà thêm vui · Giảm đến 25%', subtitle: 'Nhà cửa', image: '/images/banners/omo.jpg', position: 1, link: `/category/${cats[4].c.id}` },
+      { title: 'Hoàn thiện lớp trang điểm cùng fwee', subtitle: 'Sắc đẹp', image: '/images/banners/fwee.jpg', position: 2, link: '/search?q=son' },
+      { title: 'Thời trang bắt trend · Voucher giảm 25%', subtitle: 'Thời trang', image: '/images/banners/thoi-trang.jpg', position: 3, link: `/category/${cats[1].c.id}` },
+      { title: 'Giảm ngay 200.000đ khi thanh toán bằng thẻ BIDV', subtitle: 'Ưu đãi thanh toán', image: '/images/banners/bidv.jpg', position: 4, link: '/vouchers' },
+      { title: "Biti's Hunter · Mở bán sản phẩm mới", subtitle: 'Giá Tốt Mall', image: '/images/banners/bitis-hunter.jpg', position: 5, link: "/search?q=Biti's" },
+      { title: 'Torriden · Bộ ba sản phẩm nổi bật', subtitle: 'Giá Tốt Mall', image: '/images/banners/torriden.jpg', position: 6, link: '/search?q=serum' },
     ],
   });
 
