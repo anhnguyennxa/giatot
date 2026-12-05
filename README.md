@@ -29,12 +29,14 @@
 - Đăng ký bán hàng (chờ admin duyệt), tổng quan doanh thu 7 ngày & việc cần xử lý
 - Quản lý sản phẩm (thêm/sửa/ẩn/xóa, phân loại, ảnh), sản phẩm mới phải qua kiểm duyệt
 - Xử lý đơn: xác nhận → **tạo vận đơn GHN** → giao cho GHN → đã giao; in phiếu giao hàng; hủy đơn; chấp nhận trả hàng
-- Voucher của shop, tài chính & đối soát (phí sàn 7%, rút tiền), phân tích, cài đặt shop
+- Voucher của shop, tài chính & đối soát (phí sàn 7%), phân tích, cài đặt shop
+- **Rút tiền**: thêm/đổi tài khoản ngân hàng nhận tiền, nhập số tiền (tối thiểu 50.000đ, không vượt số dư, có nút chọn nhanh / rút tất cả) → tiền bị tạm giữ ở trạng thái *Đang xử lý* chờ sàn duyệt; lịch sử giao dịch lọc theo loại
 
 **Quản trị** (`/admin`)
 - Tổng quan nền tảng (GMV 7 ngày), duyệt người bán & gắn nhãn Mall, khóa/mở khóa người dùng
 - Danh mục / danh mục con / thương hiệu, duyệt hoặc gỡ sản phẩm, voucher sàn
 - Phân xử khiếu nại & hoàn tiền, quản lý banner trang chủ, báo cáo doanh thu (xuất CSV)
+- **Duyệt rút tiền** của người bán: xem tài khoản nhận đầy đủ, xác nhận đã chuyển khoản hoặc từ chối kèm lý do (tiền tự hoàn lại ví shop); người bán nhận thông báo kết quả
 
 ## Cấu trúc thư mục
 
@@ -138,5 +140,5 @@ Dùng làm cache cho trang chủ, danh mục, kết quả tìm kiếm, chi tiế
 | Đặt hàng | `POST /checkout/quote`, `POST /checkout`, `GET /orders`, `POST /orders/:id/{cancel,received,pay,return}`, `POST /reviews` |
 | Thanh toán | `GET /payments/vnpay/return`, `GET /payments/vnpay/ipn`, `POST /payments/vnpay/mock` (chế độ giả lập) |
 | Vận chuyển | `GET /shipping/{provinces,districts,wards}`, `POST /shipping/fee`, `POST /shipping/ghn/webhook` |
-| Người bán | `/seller/{overview,products,orders,vouchers,finance,analytics,shop}` |
-| Quản trị | `/admin/{overview,shops,users,categories,products,vouchers,returns,banners,reports}` |
+| Người bán | `/seller/{overview,products,orders,vouchers,finance,analytics,shop}`, `PUT /seller/finance/bank`, `POST /seller/finance/withdraw` |
+| Quản trị | `/admin/{overview,shops,users,categories,products,vouchers,returns,withdrawals,banners,reports}`, `POST /admin/withdrawals/:id/{approve,reject}` |

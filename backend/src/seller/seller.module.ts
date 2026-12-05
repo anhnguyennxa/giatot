@@ -2,9 +2,9 @@ import {
   BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post, Put, Query,
 } from '@nestjs/common';
 import { OrderStatus, Prisma } from '@prisma/client';
-import { IsArray, IsBoolean, IsInt, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, Min, MinLength } from 'class-validator';
 import { AuthUser, CurrentUser } from '../common/auth';
-import { makeCode, PLATFORM_FEE_RATE, toInt } from '../common/utils';
+import { makeCode, MIN_WITHDRAW, PLATFORM_FEE_RATE, toInt, WITHDRAW_STATUS } from '../common/utils';
 import { OrdersModule, OrdersService } from '../orders/orders.module';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -58,6 +58,21 @@ class ShopSettingsDto {
   @IsOptional() @IsBoolean() acceptReturn?: boolean;
   @IsOptional() @IsBoolean() fastShipping?: boolean;
 }
+
+class BankAccountDto {
+  @IsString() @MinLength(2, { message: 'Vui lòng chọn ngân hàng' }) bankName!: string;
+  @Matches(/^\d{6,20}$/, { message: 'Số tài khoản gồm 6-20 chữ số' }) bankAccount!: string;
+  @Matches(/^[A-Z ]{3,60}$/, { message: 'Tên chủ tài khoản viết IN HOA không dấu' }) bankHolder!: string;
+}
+
+class WithdrawDto {
+  @IsInt({ message: 'Số tiền không hợp lệ' }) @Min(MIN_WITHDRAW, { message: `Số tiền rút tối thiểu ${MIN_WITHDRAW.toLocaleString('vi-VN')}đ` }) amount!: number;
+}
+
+/** Che bớt số tài khoản khi hiển thị: 1903****5678. */
+export const maskAccount = (acc: string) => (acc.length <= 8 ? acc : `${acc.slice(0, 4)}${'*'.repeat(acc.length - 8)}${acc.slice(-4)}`);
+/** Che mọi dãy số tài khoản (từ 6 chữ số) trong một chuỗi. */
+export const maskDigits = (s: string) => s.replace(/\d{6,}/g, maskAccount);
 
 const DAY = 86400_000;
 
@@ -246,10 +261,11 @@ export class SellerService {
   async finance(u: AuthUser) {
     const shopId = this.shopId(u);
     const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-    const [shop, pending, monthOrders, txs] = await Promise.all([
+    const [shop, pending, monthOrders, withdrawing, txs] = await Promise.all([
       this.prisma.shop.findUniqueOrThrow({ where: { id: shopId } }),
       this.prisma.order.aggregate({ where: { shopId, status: { in: ['PENDING', 'CONFIRMED', 'SHIPPING'] } }, _sum: { subtotal: true } }),
       this.prisma.order.aggregate({ where: { shopId, status: 'COMPLETED', updatedAt: { gte: monthStart } }, _sum: { subtotal: true } }),
+      this.prisma.shopTransaction.aggregate({ where: { shopId, type: 'WITHDRAW', status: WITHDRAW_STATUS.PENDING }, _sum: { amount: true }, _count: true }),
       this.prisma.shopTransaction.findMany({ where: { shopId }, orderBy: { createdAt: 'desc' }, take: 50 }),
     ]);
     return {
@@ -257,18 +273,42 @@ export class SellerService {
       pendingSettlement: pending._sum.subtotal ?? 0,
       feeThisMonth: Math.round((monthOrders._sum.subtotal ?? 0) * PLATFORM_FEE_RATE),
       feeRate: PLATFORM_FEE_RATE,
+      minWithdraw: MIN_WITHDRAW,
+      withdrawing: { amount: -(withdrawing._sum.amount ?? 0), count: withdrawing._count },
+      bank: shop.bankName && shop.bankAccount && shop.bankHolder
+        ? { bankName: shop.bankName, bankAccount: shop.bankAccount, bankHolder: shop.bankHolder }
+        : null,
       transactions: txs,
     };
   }
 
-  async withdraw(u: AuthUser) {
-    const shop = await this.prisma.shop.findUniqueOrThrow({ where: { id: this.shopId(u) } });
-    if (shop.balance <= 0) throw new BadRequestException('Số dư không đủ để rút');
-    await this.prisma.$transaction([
-      this.prisma.shop.update({ where: { id: shop.id }, data: { balance: 0 } }),
-      this.prisma.shopTransaction.create({ data: { shopId: shop.id, type: 'WITHDRAW', amount: -shop.balance, status: 'Đang xử lý', note: 'Rút tiền về tài khoản ngân hàng' } }),
-    ]);
-    return { ok: true, amount: shop.balance };
+  async saveBank(u: AuthUser, dto: BankAccountDto) {
+    const shop = await this.prisma.shop.update({
+      where: { id: this.shopId(u) },
+      data: { bankName: dto.bankName.trim(), bankAccount: dto.bankAccount, bankHolder: dto.bankHolder.trim().replace(/\s+/g, ' ') },
+    });
+    return { bankName: shop.bankName, bankAccount: shop.bankAccount, bankHolder: shop.bankHolder };
+  }
+
+  async withdraw(u: AuthUser, dto: WithdrawDto) {
+    const shopId = this.shopId(u);
+    const shop = await this.prisma.shop.findUniqueOrThrow({ where: { id: shopId } });
+    if (!shop.bankName || !shop.bankAccount || !shop.bankHolder) throw new BadRequestException('Vui lòng thêm tài khoản ngân hàng nhận tiền trước khi rút');
+    const amount = dto.amount;
+    if (amount > shop.balance) throw new BadRequestException(`Số dư không đủ (có thể rút ${shop.balance.toLocaleString('vi-VN')}đ)`);
+    // Lưu đầy đủ số tài khoản để quản trị chuyển khoản; giao diện người bán tự che bớt khi hiển thị.
+    const bankInfo = `${shop.bankName} · ${shop.bankAccount} · ${shop.bankHolder}`;
+    const tx = await this.prisma.$transaction(async (db) => {
+      // Trừ số dư có điều kiện để hai yêu cầu gửi cùng lúc không làm âm ví.
+      const r = await db.shop.updateMany({ where: { id: shopId, balance: { gte: amount } }, data: { balance: { decrement: amount } } });
+      if (r.count === 0) throw new BadRequestException('Số dư không đủ để rút');
+      return db.shopTransaction.create({
+        data: { shopId, type: 'WITHDRAW', amount: -amount, status: WITHDRAW_STATUS.PENDING, note: `Rút tiền về ${shop.bankName}`, bankInfo },
+      });
+    });
+    const admins = await this.prisma.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
+    for (const a of admins) await this.orders.notify(a.id, 'Yêu cầu rút tiền mới', `${shop.name} yêu cầu rút ${amount.toLocaleString('vi-VN')}đ về ${shop.bankName}.`, 'SYSTEM');
+    return { ok: true, amount, balance: shop.balance - amount, transaction: tx };
   }
 
   // ---------- Phân tích ----------
@@ -364,7 +404,8 @@ export class SellerController {
   @Delete('vouchers/:id') deleteVoucher(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number) { return this.s.deleteVoucher(u, id); }
 
   @Get('finance') finance(@CurrentUser() u: AuthUser) { return this.s.finance(u); }
-  @Post('finance/withdraw') withdraw(@CurrentUser() u: AuthUser) { return this.s.withdraw(u); }
+  @Put('finance/bank') saveBank(@CurrentUser() u: AuthUser, @Body() dto: BankAccountDto) { return this.s.saveBank(u, dto); }
+  @Post('finance/withdraw') withdraw(@CurrentUser() u: AuthUser, @Body() dto: WithdrawDto) { return this.s.withdraw(u, dto); }
   @Get('analytics') analytics(@CurrentUser() u: AuthUser, @Query('range') range?: string) { return this.s.analytics(u, [1, 7, 30].includes(toInt(range, 7)) ? toInt(range, 7) : 7); }
 }
 

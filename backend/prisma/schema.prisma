@@ -122,6 +122,9 @@ model Shop {
   rating        Float          @default(5)
   followers     Int            @default(0)
   balance       Int            @default(0)
+  bankName      String?
+  bankAccount   String?
+  bankHolder    String?
   vacationMode  Boolean        @default(false)
   autoReply     Boolean        @default(true)
   acceptReturn  Boolean        @default(true)
@@ -388,5 +391,9 @@ model ShopTransaction {
   amount    Int
   status    String     @default("Hoàn tất")
   note      String
+  /// Rút tiền: tài khoản nhận (chụp lại lúc gửi yêu cầu), thời điểm xử lý, lý do từ chối.
+  bankInfo     String?
+  processedAt  DateTime?
+  rejectReason String?
   createdAt DateTime   @default(now())
 }

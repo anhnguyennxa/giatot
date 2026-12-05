@@ -4,11 +4,11 @@ import {
 import { ApprovalStatus, Prisma, ReturnStatus } from '@prisma/client';
 import { IsBoolean, IsInt, IsOptional, IsString, Min, MinLength } from 'class-validator';
 import { Roles } from '../common/auth';
-import { makeCode, PLATFORM_FEE_RATE, slugify, toInt } from '../common/utils';
+import { makeCode, PLATFORM_FEE_RATE, slugify, toInt, WITHDRAW_STATUS } from '../common/utils';
 import { OrdersModule, OrdersService } from '../orders/orders.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../redis/cache.service';
-import { resolveReturn } from '../seller/seller.module';
+import { maskAccount, maskDigits, resolveReturn } from '../seller/seller.module';
 
 class CategoryDto {
   @IsString() @MinLength(2) name!: string;
@@ -54,7 +54,7 @@ export class AdminService {
   async overview() {
     const today = new Date(new Date().setHours(0, 0, 0, 0));
     const since = new Date(today.getTime() - 6 * DAY);
-    const [users, sellers, ordersToday, gmvToday, week, pendingShops, pendingProducts, openReturns, expiring] = await Promise.all([
+    const [users, sellers, ordersToday, gmvToday, week, pendingShops, pendingProducts, openReturns, expiring, pendingWithdrawals] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.shop.count({ where: { status: 'APPROVED' } }),
       this.prisma.order.count({ where: { createdAt: { gte: today }, status: VALID } }),
@@ -64,12 +64,13 @@ export class AdminService {
       this.prisma.product.count({ where: { status: 'PENDING' } }),
       this.prisma.returnRequest.count({ where: { status: 'PENDING' } }),
       this.prisma.banner.count({ where: { active: true, endsAt: { lte: new Date(Date.now() + 3 * DAY) } } }),
+      this.prisma.shopTransaction.count({ where: { type: 'WITHDRAW', status: WITHDRAW_STATUS.PENDING } }),
     ]);
     const days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date(since.getTime() + i * DAY);
       return { label: `${d.getDate()}/${d.getMonth() + 1}`, gmv: week.filter((o) => o.createdAt.toDateString() === d.toDateString()).reduce((a, o) => a + o.total, 0) };
     });
-    return { users, sellers, ordersToday, gmvToday: gmvToday._sum.total ?? 0, days, todos: { pendingShops, pendingProducts, openReturns, expiring } };
+    return { users, sellers, ordersToday, gmvToday: gmvToday._sum.total ?? 0, days, todos: { pendingShops, pendingProducts, openReturns, expiring, pendingWithdrawals } };
   }
 
   // ---------- Người bán ----------
@@ -221,6 +222,66 @@ export class AdminService {
     return { ok: true };
   }
 
+  // ---------- Rút tiền của người bán ----------
+  async withdrawals(status?: string) {
+    const map: Record<string, string> = { PENDING: WITHDRAW_STATUS.PENDING, DONE: WITHDRAW_STATUS.DONE, REJECTED: WITHDRAW_STATUS.REJECTED };
+    const rows = await this.prisma.shopTransaction.findMany({
+      where: { type: 'WITHDRAW', ...(status && map[status] ? { status: map[status] } : {}) },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      include: { shop: { select: { id: true, name: true, balance: true, bankName: true, bankAccount: true, bankHolder: true, owner: { select: { name: true, email: true } } } } },
+    });
+    const [pending, doneMonth] = await Promise.all([
+      this.prisma.shopTransaction.aggregate({ where: { type: 'WITHDRAW', status: WITHDRAW_STATUS.PENDING }, _sum: { amount: true }, _count: true }),
+      this.prisma.shopTransaction.aggregate({
+        where: { type: 'WITHDRAW', status: WITHDRAW_STATUS.DONE, processedAt: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } },
+        _sum: { amount: true }, _count: true,
+      }),
+    ]);
+    return {
+      summary: {
+        pendingCount: pending._count, pendingAmount: -(pending._sum.amount ?? 0),
+        doneMonthCount: doneMonth._count, doneMonthAmount: -(doneMonth._sum.amount ?? 0),
+      },
+      rows: rows.map(({ shop, ...t }) => ({
+        ...t,
+        amount: -t.amount,
+        shop: { id: shop.id, name: shop.name, balance: shop.balance, owner: shop.owner, bank: shop.bankAccount ? `${shop.bankName} · ${shop.bankAccount} · ${shop.bankHolder}` : null },
+      })),
+    };
+  }
+
+  async processWithdrawal(id: number, approve: boolean, reason?: string) {
+    const tx = await this.prisma.shopTransaction.findUnique({ where: { id }, include: { shop: true } });
+    if (!tx || tx.type !== 'WITHDRAW') throw new BadRequestException('Không tìm thấy yêu cầu rút tiền');
+    if (!approve && !reason?.trim()) throw new BadRequestException('Vui lòng nhập lý do từ chối');
+    const amount = -tx.amount;
+    // Chỉ xử lý yêu cầu còn "Đang xử lý" (updateMany có điều kiện để không duyệt trùng).
+    await this.prisma.$transaction(async (db) => {
+      const r = await db.shopTransaction.updateMany({
+        where: { id, status: WITHDRAW_STATUS.PENDING },
+        data: approve
+          ? { status: WITHDRAW_STATUS.DONE, processedAt: new Date() }
+          : { status: WITHDRAW_STATUS.REJECTED, processedAt: new Date(), rejectReason: reason!.trim() },
+      });
+      if (r.count === 0) throw new BadRequestException('Yêu cầu đã được xử lý');
+      if (!approve) {
+        // Từ chối: hoàn lại tiền vào ví người bán.
+        await db.shop.update({ where: { id: tx.shopId }, data: { balance: { increment: amount } } });
+      }
+    });
+    const money = `${amount.toLocaleString('vi-VN')}đ`;
+    await this.orders.notify(
+      tx.shop.ownerId,
+      approve ? 'Rút tiền thành công' : 'Yêu cầu rút tiền bị từ chối',
+      approve
+        ? `${money} đã được chuyển về ${tx.bankInfo ? maskDigits(tx.bankInfo) : (tx.shop.bankAccount ? maskAccount(tx.shop.bankAccount) : 'tài khoản ngân hàng')}.`
+        : `Yêu cầu rút ${money} bị từ chối: ${reason!.trim()}. Số tiền đã được hoàn lại vào ví shop.`,
+      'SYSTEM',
+    );
+    return { ok: true };
+  }
+
   // ---------- Banner ----------
   banners() {
     return this.prisma.banner.findMany({ orderBy: { position: 'asc' } });
@@ -340,6 +401,10 @@ export class AdminController {
   @Get('returns') returns(@Query('status') status?: string) { return this.s.returns(status); }
   @Post('returns/:id/refund') refund(@Param('id', ParseIntPipe) id: number) { return this.s.resolve(id, true); }
   @Post('returns/:id/reject') reject(@Param('id', ParseIntPipe) id: number) { return this.s.resolve(id, false); }
+
+  @Get('withdrawals') withdrawals(@Query('status') status?: string) { return this.s.withdrawals(status); }
+  @Post('withdrawals/:id/approve') approveWithdrawal(@Param('id', ParseIntPipe) id: number) { return this.s.processWithdrawal(id, true); }
+  @Post('withdrawals/:id/reject') rejectWithdrawal(@Param('id', ParseIntPipe) id: number, @Body('reason') reason?: string) { return this.s.processWithdrawal(id, false, reason); }
 
   @Get('banners') banners() { return this.s.banners(); }
   @Post('banners') createBanner(@Body() dto: BannerDto) { return this.s.createBanner(dto); }

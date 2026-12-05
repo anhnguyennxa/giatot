@@ -24,6 +24,7 @@ export default function AdminReturns() {
       await api(`/admin/returns/${r.id}/${refund ? 'refund' : 'reject'}`, { method: 'POST' });
       toast(refund ? `Đã hoàn ${vnd(r.amount)}đ cho ${r.user.name}` : 'Đã từ chối khiếu nại');
       reload();
+      window.dispatchEvent(new Event('admin:todos'));
     } catch (e) { toast((e as Error).message); }
   };
   return (

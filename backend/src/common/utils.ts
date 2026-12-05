@@ -19,6 +19,10 @@ export function makeCode(prefix = 'GT'): string {
 
 export const PLATFORM_FEE_RATE = 0.07; // 5% phí cố định + 2% phí thanh toán
 
+/** Rút tiền của người bán: mức tối thiểu mỗi lần và các trạng thái giao dịch rút. */
+export const MIN_WITHDRAW = 50_000;
+export const WITHDRAW_STATUS = { PENDING: 'Đang xử lý', DONE: 'Hoàn tất', REJECTED: 'Từ chối' } as const;
+
 export function toInt(v: unknown, fallback: number): number {
   const n = Number(v);
   return Number.isFinite(n) ? Math.trunc(n) : fallback;

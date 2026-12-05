@@ -9,7 +9,7 @@ import { vnd } from '@/lib/format';
 interface Overview {
   users: number; sellers: number; ordersToday: number; gmvToday: number;
   days: { label: string; gmv: number }[];
-  todos: { pendingShops: number; pendingProducts: number; openReturns: number; expiring: number };
+  todos: { pendingShops: number; pendingProducts: number; openReturns: number; expiring: number; pendingWithdrawals: number };
 }
 
 export default function AdminOverview() {
@@ -19,6 +19,7 @@ export default function AdminOverview() {
     ['Hồ sơ người bán chờ duyệt', data.todos.pendingShops, '/admin/sellers'],
     ['Sản phẩm chờ duyệt', data.todos.pendingProducts, '/admin/products'],
     ['Khiếu nại đang chờ', data.todos.openReturns, '/admin/returns'],
+    ['Yêu cầu rút tiền chờ duyệt', data.todos.pendingWithdrawals, '/admin/withdrawals'],
     ['Banner sắp hết hạn', data.todos.expiring, '/admin/banners'],
   ];
   return (

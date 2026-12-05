@@ -5,7 +5,7 @@ import * as bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 const img = (seed: string | number) => `https://picsum.photos/seed/giatot-${seed}/600/600`;
 const slug = (s: string) =>
-  s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
 // Danh mục: [tên, ảnh, danh mục con, thương hiệu [tên, ảnh]]. Ảnh lấy từ Shopee, lưu trong frontend/public/images.
 const CATEGORIES: [string, string, string[], [string, string][]][] = [
@@ -197,6 +197,9 @@ async function main() {
 
   console.log('Tạo cửa hàng...');
   const shops: Shop[] = [];
+  // Tài khoản nhận tiền mẫu cho shop Mall; shop thường để trống để demo bước thêm tài khoản ngân hàng.
+  const BANKS = ['Vietcombank', 'Techcombank', 'MB Bank', 'BIDV', 'VietinBank', 'ACB', 'TPBank', 'VPBank'];
+  const holderOf = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'D').replace(/[^A-Za-z ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
   for (const [i, [name, email, city, districtId, wardCode, isMall, image]] of SHOPS.entries()) {
     const owner = await prisma.user.create({ data: { email, name: `Chủ shop ${name}`, phone: `09080000${i}${i}`, passwordHash, role: 'SELLER' } });
     shops.push(
@@ -209,6 +212,7 @@ async function main() {
           followers: isMall ? 12400 - i * 1300 : 950 + i * 170, rating: isMall ? 4.9 - i * 0.05 : 4.7 - (i % 4) * 0.1,
           balance: isMall ? 4250000 - i * 300000 : 600000 + i * 45000,
           businessType: isMall ? 'Doanh nghiệp' : 'Cá nhân',
+          ...(isMall ? { bankName: BANKS[i % BANKS.length], bankAccount: `1903${String(48210000 + i * 7311).padStart(8, '0')}`, bankHolder: `CONG TY ${holderOf(name)}` } : {}),
         },
       }),
     );
@@ -324,7 +328,8 @@ async function main() {
   await prisma.shopTransaction.createMany({
     data: [
       { shopId: shops[0].id, type: 'SETTLEMENT', amount: 342000, status: 'Đã về ví', note: 'Đối soát đơn GT26100009' },
-      { shopId: shops[0].id, type: 'WITHDRAW', amount: -3000000, status: 'Hoàn tất', note: 'Rút tiền về ngân hàng' },
+      { shopId: shops[0].id, type: 'WITHDRAW', amount: -3000000, status: 'Hoàn tất', note: `Rút tiền về ${shops[0].bankName}`, bankInfo: `${shops[0].bankName} · ${shops[0].bankAccount} · ${shops[0].bankHolder}`, processedAt: new Date(Date.now() - 5 * 86400_000), createdAt: new Date(Date.now() - 6 * 86400_000) },
+      { shopId: shops[1].id, type: 'WITHDRAW', amount: -1500000, status: 'Đang xử lý', note: `Rút tiền về ${shops[1].bankName}`, bankInfo: `${shops[1].bankName} · ${shops[1].bankAccount} · ${shops[1].bankHolder}` },
       { shopId: shops[0].id, type: 'FEE', amount: -1190000, status: 'Đã trừ', note: 'Phí sàn tháng 9' },
     ],
   });
