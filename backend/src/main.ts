@@ -7,7 +7,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
   // VNPay IPN gọi lại từ máy chủ VNPay nên chỉ giới hạn CORS cho trình duyệt.
-  const origins = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',').map((s) => s.trim());
+  const origins: (string | RegExp)[] = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',').map((s) => s.trim());
+  // Khi chạy máy cá nhân: nhận mọi cổng localhost/127.0.0.1 (mở web ở cổng khác hoặc bằng 127.0.0.1 vẫn gọi được API).
+  if (process.env.NODE_ENV !== 'production') origins.push(/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/);
   app.enableCors({ origin: origins, credentials: true });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   // Render/Proxy: lấy đúng IP người dùng cho vnp_IpAddr.
