@@ -4,6 +4,17 @@
 
 ![Nhận diện thương hiệu](docs/thiet-ke/logo-gia-tot.png)
 
+## Bản chạy thử
+
+| | Link |
+|---|---|
+| Website | <https://giatot-bctm.vercel.app> |
+| API | <https://giatot-api.onrender.com/api> (kiểm tra: [`/api/health`](https://giatot-api.onrender.com/api/health)) |
+| Mã nguồn | <https://github.com/anhnguyennxa/giatot> |
+
+Đăng nhập bằng [tài khoản mẫu](#tài-khoản-mẫu-mật-khẩu-123456) (mật khẩu `123456`), ví dụ Quản trị: `admin@giatot.vn`.
+API chạy gói miễn phí của Render nên tự ngủ khi không có truy cập: lần mở đầu tiên có thể mất 30-60 giây. Thanh toán VNPay và vận chuyển GHN đang ở chế độ giả lập, rút tiền ở chế độ demo.
+
 ## Công nghệ
 
 | Thành phần | Công nghệ |
@@ -128,15 +139,19 @@ Dùng làm cache cho trang chủ, danh mục, kết quả tìm kiếm, chi tiế
 
 ## Triển khai
 
+Bản đang chạy: frontend <https://giatot-bctm.vercel.app> (Vercel), API <https://giatot-api.onrender.com/api> (Render, region Singapore). Mỗi lần push lên nhánh `main`, cả hai tự build và deploy lại.
+
 ### Backend + PostgreSQL + Redis → Render
-1. Render Dashboard → **New → Blueprint** → chọn repo này (đọc `render.yaml`).
-2. Điền các biến `sync: false`: `FRONTEND_URL` (domain Vercel), `VNP_*`, `GHN_*`.
-3. Container tự chạy `prisma migrate deploy` khi khởi động. Seed dữ liệu (tùy chọn) từ Shell của service: `npm run db:seed`.
+1. Render Dashboard → **New → Blueprint** → chọn repo này (đọc `render.yaml`, tạo `giatot-api`, `giatot-db`, `giatot-redis`).
+2. Điền các biến `sync: false`: `FRONTEND_URL` (domain Vercel, hiện là `https://giatot-bctm.vercel.app`), `VNP_RETURN_URL` (`https://giatot-bctm.vercel.app/payment/vnpay-return`), `VNP_*`, `GHN_*` (để trống = chế độ giả lập), `PAYOUT_MODE` (để trống = demo).
+3. Container tự chạy `prisma migrate deploy` khi khởi động, rồi **tự nạp dữ liệu mẫu nếu DB chưa có người dùng nào** (gói free không có Shell). Tắt bằng `SEED_ON_EMPTY=false`.
+4. Lưu ý: PostgreSQL gói free của Render hết hạn sau 30 ngày (bản hiện tại: 04/01/2027), cần nâng gói hoặc tạo DB mới.
 
 ### Frontend → Vercel
 1. Import repo trên Vercel, **Root Directory = `frontend`** (Framework: Next.js).
-2. Environment Variable: `NEXT_PUBLIC_API_URL=https://<ten-api>.onrender.com/api`.
+2. Environment Variable: `NEXT_PUBLIC_API_URL=https://giatot-api.onrender.com/api`.
 3. Cập nhật lại `FRONTEND_URL` và `VNP_RETURN_URL` trên Render theo domain Vercel.
+4. Settings → Deployment Protection: để Vercel Authentication chỉ áp dụng cho Preview, nếu không người xem sẽ bị yêu cầu đăng nhập Vercel.
 
 ## API chính
 
