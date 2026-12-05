@@ -34,7 +34,8 @@
 
 **Quản trị** (`/admin`)
 - Tổng quan nền tảng (GMV 7 ngày), duyệt người bán & gắn nhãn Mall, khóa/mở khóa người dùng
-- Danh mục / danh mục con / thương hiệu, duyệt hoặc gỡ sản phẩm, voucher sàn
+- Danh mục / danh mục con / thương hiệu, duyệt hoặc gỡ sản phẩm
+- Voucher sàn: tạo / **sửa** (tên, mã, loại, mức giảm, đơn tối thiểu, số lượt, hạn dùng, tạm dừng); mã không trùng, không đổi được mã khi đã có lượt dùng, số lượt không nhỏ hơn số đã dùng, mức giảm không vượt đơn tối thiểu
 - Phân xử khiếu nại & hoàn tiền, báo cáo doanh thu (xuất CSV)
 - Banner trang chủ: thêm / **sửa** (xem trước trực tiếp, chọn ảnh có sẵn, liên kết nhanh, ngày bắt đầu-kết thúc, ẩn/hiện), sắp xếp, xóa; trang chủ chỉ hiện banner đang trong thời gian chạy
 - **Duyệt rút tiền** của người bán: hộp thoại chuyển khoản có **mã VietQR** (tạo ngay trên máy theo chuẩn NAPAS, quét bằng app ngân hàng là tự điền người nhận, số tiền, nội dung `GIATOT RTxxxxx`), nút sao chép từng thông tin; duyệt bắt buộc nhập **mã giao dịch ngân hàng**; hoặc từ chối kèm lý do (tiền tự hoàn lại ví shop); lọc theo trạng thái, tìm theo mã/shop/số TK/mã GD; người bán nhận thông báo kết quả
@@ -148,4 +149,4 @@ Dùng làm cache cho trang chủ, danh mục, kết quả tìm kiếm, chi tiế
 | Thanh toán | `GET /payments/vnpay/return`, `GET /payments/vnpay/ipn`, `POST /payments/vnpay/mock` (chế độ giả lập) |
 | Vận chuyển | `GET /shipping/{provinces,districts,wards}`, `POST /shipping/fee`, `POST /shipping/ghn/webhook` |
 | Người bán | `/seller/{overview,products,orders,vouchers,finance,analytics,shop}`, `PUT /seller/finance/bank`, `POST /seller/finance/withdraw`, `POST /seller/finance/withdrawals/:id/cancel` |
-| Quản trị | `/admin/{overview,shops,users,categories,products,vouchers,returns,withdrawals,banners,reports}`, `POST /admin/withdrawals/:id/{approve,reject}` |
+| Quản trị | `/admin/{overview,shops,users,categories,products,vouchers,returns,withdrawals,banners,reports}`, `POST /admin/withdrawals/:id/{approve,reject}`, `PATCH /admin/vouchers/:id` |

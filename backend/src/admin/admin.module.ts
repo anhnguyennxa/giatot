@@ -2,7 +2,7 @@ import {
   BadRequestException, Body, Controller, Delete, Get, Header, Injectable, Module, Param, ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import { ApprovalStatus, Prisma, ReturnStatus } from '@prisma/client';
-import { IsBoolean, IsDateString, IsInt, IsOptional, IsString, Matches, Min, MinLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsDateString, IsIn, IsInt, IsOptional, IsString, Matches, Max, Min, MinLength, ValidateIf } from 'class-validator';
 import { Roles } from '../common/auth';
 import { isPayoutDemo, makeCode, PLATFORM_FEE_RATE, slugify, toInt, transferContent, withdrawCode, WITHDRAW_STATUS } from '../common/utils';
 import { OrdersModule, OrdersService } from '../orders/orders.module';
@@ -21,15 +21,36 @@ class CategoryPatchDto {
   @IsOptional() @IsInt() sortOrder?: number;
 }
 
+const VOUCHER_CODE = /^[A-Za-z0-9]{4,20}$/;
+const CODE_MSG = 'Mã voucher gồm 4-20 chữ cái hoặc số, không dấu, không khoảng trắng';
+
 class VoucherDto {
-  @IsString() @MinLength(3) name!: string;
-  @IsOptional() @IsString() code?: string;
-  @IsInt() @Min(1000) discount!: number;
-  @IsOptional() @IsInt() minOrder?: number;
-  @IsOptional() @IsInt() quantity?: number;
-  @IsOptional() @IsString() kind?: 'DISCOUNT' | 'SHIPPING';
-  @IsOptional() @IsString() expiresAt?: string;
+  @IsString() @MinLength(3, { message: 'Tên chương trình tối thiểu 3 ký tự' }) name!: string;
+  @IsOptional() @ValidateIf((_, v) => !!v) @Matches(VOUCHER_CODE, { message: CODE_MSG }) code?: string;
+  @IsInt({ message: 'Mức giảm không hợp lệ' }) @Min(1000, { message: 'Mức giảm tối thiểu 1.000đ' }) @Max(10_000_000, { message: 'Mức giảm tối đa 10.000.000đ' }) discount!: number;
+  @IsOptional() @IsInt() @Min(0, { message: 'Đơn tối thiểu không được âm' }) minOrder?: number;
+  @IsOptional() @IsInt() @Min(1, { message: 'Số lượt tối thiểu là 1' }) quantity?: number;
+  @IsOptional() @IsIn(['DISCOUNT', 'SHIPPING'], { message: 'Loại voucher không hợp lệ' }) kind?: 'DISCOUNT' | 'SHIPPING';
+  @IsOptional() @ValidateIf((_, v) => !!v) @IsDateString({}, { message: 'Hạn sử dụng không hợp lệ' }) expiresAt?: string | null;
 }
+
+/** Sửa voucher sàn: mọi trường tùy chọn; expiresAt null/rỗng = không giới hạn. */
+class VoucherPatchDto {
+  @IsOptional() @IsString() @MinLength(3, { message: 'Tên chương trình tối thiểu 3 ký tự' }) name?: string;
+  @IsOptional() @Matches(VOUCHER_CODE, { message: CODE_MSG }) code?: string;
+  @IsOptional() @IsInt({ message: 'Mức giảm không hợp lệ' }) @Min(1000, { message: 'Mức giảm tối thiểu 1.000đ' }) @Max(10_000_000, { message: 'Mức giảm tối đa 10.000.000đ' }) discount?: number;
+  @IsOptional() @IsInt() @Min(0, { message: 'Đơn tối thiểu không được âm' }) minOrder?: number;
+  @IsOptional() @IsInt() @Min(1, { message: 'Số lượt tối thiểu là 1' }) quantity?: number;
+  @IsOptional() @IsIn(['DISCOUNT', 'SHIPPING'], { message: 'Loại voucher không hợp lệ' }) kind?: 'DISCOUNT' | 'SHIPPING';
+  @IsOptional() @ValidateIf((_, v) => !!v) @IsDateString({}, { message: 'Hạn sử dụng không hợp lệ' }) expiresAt?: string | null;
+  @IsOptional() @IsBoolean() active?: boolean;
+}
+
+/** Ràng buộc chung khi tạo/sửa voucher. */
+function checkVoucher(v: { discount: number; minOrder: number; kind: string }) {
+  if (v.kind === 'DISCOUNT' && v.minOrder > 0 && v.discount > v.minOrder) throw new BadRequestException('Mức giảm không được lớn hơn giá trị đơn tối thiểu');
+}
+const isUniqueError = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 
 // Ảnh và liên kết: đường dẫn trong site (/...) hoặc URL http(s). Rỗng hoặc null là bỏ trống.
 const PATH_OR_URL = /^(\/|https?:\/\/)\S*$/;
@@ -212,22 +233,57 @@ export class AdminService {
 
   // ---------- Voucher sàn ----------
   vouchers() {
-    return this.prisma.voucher.findMany({ where: { scope: 'PLATFORM' }, orderBy: { createdAt: 'desc' } });
+    return this.prisma.voucher.findMany({ where: { scope: 'PLATFORM' }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }] });
   }
 
-  createVoucher(dto: VoucherDto) {
-    return this.prisma.voucher.create({
-      data: {
-        code: (dto.code?.trim() || makeCode('GT')).toUpperCase(),
-        name: dto.name,
-        scope: 'PLATFORM',
-        kind: dto.kind === 'SHIPPING' ? 'SHIPPING' : 'DISCOUNT',
-        discount: dto.discount,
-        minOrder: dto.minOrder ?? 0,
-        quantity: dto.quantity ?? 1000,
-        expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null,
-      },
-    });
+  async createVoucher(dto: VoucherDto) {
+    checkVoucher({ discount: dto.discount, minOrder: dto.minOrder ?? 0, kind: dto.kind ?? 'DISCOUNT' });
+    if (dto.expiresAt && new Date(dto.expiresAt) <= new Date()) throw new BadRequestException('Hạn sử dụng phải ở tương lai');
+    const code = (dto.code?.trim() || makeCode('GT')).toUpperCase();
+    try {
+      const created = await this.prisma.voucher.create({
+        data: {
+          code,
+          name: dto.name.trim(),
+          scope: 'PLATFORM',
+          kind: dto.kind === 'SHIPPING' ? 'SHIPPING' : 'DISCOUNT',
+          discount: dto.discount,
+          minOrder: dto.minOrder ?? 0,
+          quantity: dto.quantity ?? 1000,
+          expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null,
+        },
+      });
+      await this.bust();
+      return created;
+    } catch (e) {
+      if (isUniqueError(e)) throw new BadRequestException(`Mã ${code} đã tồn tại`);
+      throw e;
+    }
+  }
+
+  async updateVoucher(id: number, dto: VoucherPatchDto) {
+    const v = await this.prisma.voucher.findFirst({ where: { id, scope: 'PLATFORM' } });
+    if (!v) throw new BadRequestException('Không tìm thấy voucher sàn');
+    const code = dto.code?.trim().toUpperCase();
+    // Đổi mã khi đã có người dùng sẽ làm người mua nhập mã cũ bị lỗi.
+    if (code && code !== v.code && v.used > 0) throw new BadRequestException(`Voucher đã được dùng ${v.used} lượt, không thể đổi mã`);
+    const next = { discount: dto.discount ?? v.discount, minOrder: dto.minOrder ?? v.minOrder, kind: dto.kind ?? v.kind, quantity: dto.quantity ?? v.quantity };
+    checkVoucher(next);
+    if (next.quantity < v.used) throw new BadRequestException(`Số lượt không được nhỏ hơn số đã dùng (${v.used})`);
+    try {
+      const updated = await this.prisma.voucher.update({
+        where: { id },
+        data: {
+          name: dto.name?.trim(), code, discount: dto.discount, minOrder: dto.minOrder, quantity: dto.quantity, kind: dto.kind, active: dto.active,
+          expiresAt: dto.expiresAt === undefined ? undefined : dto.expiresAt ? new Date(dto.expiresAt) : null,
+        },
+      });
+      await this.bust();
+      return updated;
+    } catch (e) {
+      if (isUniqueError(e)) throw new BadRequestException(`Mã ${code} đã tồn tại`);
+      throw e;
+    }
   }
 
   async toggleVoucher(id: number) {
@@ -437,6 +493,7 @@ export class AdminController {
 
   @Get('vouchers') vouchers() { return this.s.vouchers(); }
   @Post('vouchers') createVoucher(@Body() dto: VoucherDto) { return this.s.createVoucher(dto); }
+  @Patch('vouchers/:id') updateVoucher(@Param('id', ParseIntPipe) id: number, @Body() dto: VoucherPatchDto) { return this.s.updateVoucher(id, dto); }
   @Post('vouchers/:id/toggle') toggleVoucher(@Param('id', ParseIntPipe) id: number) { return this.s.toggleVoucher(id); }
 
   @Get('returns') returns(@Query('status') status?: string) { return this.s.returns(status); }
