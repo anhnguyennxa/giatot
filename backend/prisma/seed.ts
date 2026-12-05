@@ -31,8 +31,8 @@ const CATEGORIES: [string, string, string[], [string, string][]][] = [
     [['Nhã Nam', 'nhanam'], ['Kim Đồng', 'kimdong'], ['Alpha Books', 'alpha'], ['First News', 'firstnews'], ['NXB Trẻ', 'nxbtre'], ['Đinh Tị', 'dinhti']]],
 ];
 
-// Số sản phẩm đầu danh sách đã có ảnh thật (frontend/public/images/products/p{k}-{1..4}.jpg)
-const PRODUCTS_WITH_PHOTOS = 14;
+// Ảnh sản phẩm thật: frontend/public/images/products/p{k}-{1..4}.jpg (mọi sản phẩm trong PRODUCTS)
+const PRODUCTS_WITH_PHOTOS = 38;
 const productImages = (k: number) =>
   k < PRODUCTS_WITH_PHOTOS ? [1, 2, 3, 4].map((n) => `/images/products/p${k}-${n}.jpg`) : [img(k), img(`${k}-b`), img(`${k}-c`), img(`${k}-d`)];
 
@@ -182,6 +182,7 @@ async function main() {
     'Tai nghe chống ồn Pro Max bản quốc tế': '/images/products/p0-4.jpg',
     'Áo khoác dù nam chống nắng': '/images/products/p12-4.jpg',
     'Sạc nhanh 65W GaN ba cổng': '/images/products/p3-4.jpg',
+    'Serum vitamin C sáng da 30ml': '/images/products/vc-1.jpg',
   };
   for (const [name, si, ci, price, flag] of [
     ['Tai nghe chống ồn Pro Max bản quốc tế', 0, 2, 890000, 'Chưa có giấy ủy quyền thương hiệu'],
