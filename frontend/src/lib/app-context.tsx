@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { api, getToken, setToken } from './api';
+import { api, AUTH_EXPIRED, getToken, setToken } from './api';
 import type { User } from './types';
 
 interface AppState {
@@ -61,6 +61,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
     refreshCart();
   }, [refreshUser, refreshCart]);
+
+  // Phiên hết hạn ở bất kỳ request nào: đăng xuất; RequireAuth sẽ chuyển về /login?next=... rồi quay lại đúng trang.
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null);
+      setCartCount(0);
+      toast('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại');
+    };
+    window.addEventListener(AUTH_EXPIRED, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED, onExpired);
+  }, [toast]);
 
   const login = useCallback(async (email: string, password: string) => {
     const r = await api<{ token: string; user: User }>('/auth/login', { body: { email, password } });

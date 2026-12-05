@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api').replace(/\/$/, '');
 const TOKEN_KEY = 'gt_token';
+/** Sự kiện phát ra khi máy chủ báo phiên đăng nhập không còn hợp lệ. */
+export const AUTH_EXPIRED = 'auth:expired';
 
 export function getToken(): string | null {
   try {
@@ -38,6 +40,11 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
   const text = await res.text();
   const data = text ? safeJson(text) : null;
   if (!res.ok) {
+    // Đã gửi token mà vẫn bị 401: phiên không còn hợp lệ, xóa token và báo cho AppProvider đăng xuất.
+    if (res.status === 401 && token && !path.startsWith('/auth/login')) {
+      setToken(null);
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_EXPIRED));
+    }
     const msg = data && typeof data === 'object' && 'message' in data ? (data as { message: string | string[] }).message : res.statusText;
     throw new ApiError(Array.isArray(msg) ? msg[0] : String(msg || 'Có lỗi xảy ra'), res.status);
   }

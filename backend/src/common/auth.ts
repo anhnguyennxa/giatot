@@ -21,6 +21,7 @@ export interface AuthUser {
 }
 
 export const IS_PUBLIC = 'isPublic';
+const SESSION_EXPIRED = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại';
 export const ROLES = 'roles';
 
 /** Không bắt buộc đăng nhập (nhưng vẫn đọc token nếu có). */
@@ -56,10 +57,13 @@ export class AuthGuard implements CanActivate {
           req.user = { id: user.id, role: user.role, name: user.name, email: user.email, shopId: user.shop?.id } as AuthUser;
         } else if (user && !isPublic) {
           throw new ForbiddenException('Tài khoản đã bị khóa');
+        } else if (!user && !isPublic) {
+          // Token hợp lệ nhưng tài khoản không còn (ví dụ CSDL vừa seed lại).
+          throw new UnauthorizedException(SESSION_EXPIRED);
         }
       } catch (e) {
-        if (e instanceof ForbiddenException) throw e;
-        if (!isPublic) throw new UnauthorizedException('Phiên đăng nhập hết hạn');
+        if (e instanceof ForbiddenException || e instanceof UnauthorizedException) throw e;
+        if (!isPublic) throw new UnauthorizedException(SESSION_EXPIRED);
       }
     }
 
