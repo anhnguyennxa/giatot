@@ -4,7 +4,7 @@ import {
 import { OrderStatus, Prisma } from '@prisma/client';
 import { IsArray, IsBoolean, IsInt, IsOptional, IsString, Matches, Min, MinLength } from 'class-validator';
 import { AuthUser, CurrentUser } from '../common/auth';
-import { makeCode, MIN_WITHDRAW, PLATFORM_FEE_RATE, toInt, WITHDRAW_STATUS } from '../common/utils';
+import { makeCode, MIN_WITHDRAW, PLATFORM_FEE_RATE, toInt, withdrawCode, WITHDRAW_STATUS } from '../common/utils';
 import { OrdersModule, OrdersService } from '../orders/orders.module';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -278,7 +278,7 @@ export class SellerService {
       bank: shop.bankName && shop.bankAccount && shop.bankHolder
         ? { bankName: shop.bankName, bankAccount: shop.bankAccount, bankHolder: shop.bankHolder }
         : null,
-      transactions: txs,
+      transactions: txs.map((t) => (t.type === 'WITHDRAW' ? { ...t, code: withdrawCode(t.id) } : t)),
     };
   }
 
@@ -309,6 +309,20 @@ export class SellerService {
     const admins = await this.prisma.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
     for (const a of admins) await this.orders.notify(a.id, 'Yêu cầu rút tiền mới', `${shop.name} yêu cầu rút ${amount.toLocaleString('vi-VN')}đ về ${shop.bankName}.`, 'SYSTEM');
     return { ok: true, amount, balance: shop.balance - amount, transaction: tx };
+  }
+
+  /** Người bán tự hủy yêu cầu còn chờ duyệt: tiền quay lại ví ngay. */
+  async cancelWithdraw(u: AuthUser, id: number) {
+    const shopId = this.shopId(u);
+    const tx = await this.prisma.shopTransaction.findFirst({ where: { id, shopId, type: 'WITHDRAW' } });
+    if (!tx) throw new NotFoundException('Không tìm thấy yêu cầu rút tiền');
+    if (tx.status === WITHDRAW_STATUS.CANCELLED) throw new BadRequestException('Yêu cầu này đã được hủy trước đó');
+    await this.prisma.$transaction(async (db) => {
+      const r = await db.shopTransaction.updateMany({ where: { id, status: WITHDRAW_STATUS.PENDING }, data: { status: WITHDRAW_STATUS.CANCELLED, processedAt: new Date() } });
+      if (r.count === 0) throw new BadRequestException('Yêu cầu đã được Giá Tốt xử lý, không thể hủy');
+      await db.shop.update({ where: { id: shopId }, data: { balance: { increment: -tx.amount } } });
+    });
+    return { ok: true, refunded: -tx.amount };
   }
 
   // ---------- Phân tích ----------
@@ -406,6 +420,7 @@ export class SellerController {
   @Get('finance') finance(@CurrentUser() u: AuthUser) { return this.s.finance(u); }
   @Put('finance/bank') saveBank(@CurrentUser() u: AuthUser, @Body() dto: BankAccountDto) { return this.s.saveBank(u, dto); }
   @Post('finance/withdraw') withdraw(@CurrentUser() u: AuthUser, @Body() dto: WithdrawDto) { return this.s.withdraw(u, dto); }
+  @Post('finance/withdrawals/:id/cancel') cancelWithdraw(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number) { return this.s.cancelWithdraw(u, id); }
   @Get('analytics') analytics(@CurrentUser() u: AuthUser, @Query('range') range?: string) { return this.s.analytics(u, [1, 7, 30].includes(toInt(range, 7)) ? toInt(range, 7) : 7); }
 }
 

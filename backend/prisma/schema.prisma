@@ -395,5 +395,7 @@ model ShopTransaction {
   bankInfo     String?
   processedAt  DateTime?
   rejectReason String?
+  /// Mã giao dịch ngân hàng quản trị nhập khi xác nhận đã chuyển khoản.
+  transferRef  String?
   createdAt DateTime   @default(now())
 }

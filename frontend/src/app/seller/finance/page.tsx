@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { PageTitle } from '@/components/DashboardShell';
+import { Modal } from '@/components/Modal';
 import { Loading } from '@/components/ui';
 import { api, useApi } from '@/lib/api';
 import { useApp } from '@/lib/app-context';
 import { dateTime, vnd } from '@/lib/format';
 
 interface Bank { bankName: string; bankAccount: string; bankHolder: string }
-interface Tx { id: number; type: string; amount: number; status: string; note: string; bankInfo: string | null; rejectReason: string | null; processedAt: string | null; createdAt: string }
+interface Tx { id: number; code?: string; type: string; amount: number; status: string; note: string; bankInfo: string | null; rejectReason: string | null; transferRef: string | null; processedAt: string | null; createdAt: string }
 interface Finance {
   balance: number;
   pendingSettlement: number;
@@ -22,31 +23,13 @@ interface Finance {
 
 const BANKS = ['Vietcombank', 'VietinBank', 'BIDV', 'Agribank', 'Techcombank', 'MB Bank', 'ACB', 'VPBank', 'TPBank', 'Sacombank', 'VIB', 'SHB', 'HDBank', 'OCB', 'MSB', 'SeABank'];
 const QUICK = [500_000, 1_000_000, 2_000_000];
-const STATUS_COLOR: Record<string, string> = { 'Đang xử lý': 'text-warn', 'Từ chối': 'text-red-700', 'Hoàn tất': 'text-ok', 'Đã về ví': 'text-ok' };
+const STATUS_COLOR: Record<string, string> = { 'Đang xử lý': 'text-warn', 'Từ chối': 'text-red-700', 'Hoàn tất': 'text-ok', 'Đã về ví': 'text-ok', 'Đã hủy': 'text-muted' };
+const REFUNDED = ['Từ chối', 'Đã hủy'];
 const TX_TABS: [string, string][] = [['', 'Tất cả'], ['WITHDRAW', 'Rút tiền'], ['SETTLEMENT', 'Đối soát'], ['FEE', 'Phí & hoàn tiền']];
 
 const mask = (acc: string) => (acc.length <= 8 ? acc : `${acc.slice(0, 4)}${'*'.repeat(acc.length - 8)}${acc.slice(-4)}`);
 /** Bỏ dấu và viết hoa tên chủ tài khoản như trên thẻ ngân hàng. */
 const toHolder = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'D').replace(/[^A-Za-z ]/g, '').replace(/\s+/g, ' ').toUpperCase();
-
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="card flex max-h-[90vh] w-full max-w-md flex-col gap-4 overflow-y-auto p-5">
-        <div className="flex items-center justify-between">
-          <b className="text-base">{title}</b>
-          <button onClick={onClose} aria-label="Đóng" className="text-xl leading-none text-muted hover:text-ink">×</button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 function BankForm({ initial, onSaved, onCancel }: { initial: Bank | null; onSaved: (b: Bank) => void; onCancel: () => void }) {
   const { toast } = useApp();
@@ -124,7 +107,7 @@ function WithdrawForm({ data, onDone, onEditBank }: { data: Finance; onDone: () 
       <ul className="list-disc rounded-md bg-canvas py-3 pl-8 pr-3.5 text-xs leading-relaxed text-muted">
         <li>Miễn phí rút tiền, tối thiểu {vnd(data.minWithdraw)}đ mỗi lần.</li>
         <li>Giá Tốt duyệt và chuyển khoản trong 1-2 ngày làm việc.</li>
-        <li>Nếu yêu cầu bị từ chối, số tiền được hoàn lại ngay vào ví shop.</li>
+        <li>Có thể tự hủy khi yêu cầu chưa được duyệt; bị từ chối hoặc hủy thì tiền hoàn ngay vào ví shop.</li>
       </ul>
       <div className="flex justify-end gap-2">
         <button disabled={busy || !!error} className="btn-primary w-full disabled:opacity-50">{busy ? 'Đang gửi...' : `Xác nhận rút ${amount ? vnd(amount) + 'đ' : ''}`}</button>
@@ -134,6 +117,7 @@ function WithdrawForm({ data, onDone, onEditBank }: { data: Finance; onDone: () 
 }
 
 export default function SellerFinance() {
+  const { toast } = useApp();
   const { data, reload } = useApi<Finance>('/seller/finance');
   const [modal, setModal] = useState<'' | 'withdraw' | 'bank'>('');
   const [afterBank, setAfterBank] = useState<'' | 'withdraw'>('');
@@ -145,6 +129,10 @@ export default function SellerFinance() {
     if (!data.bank) { setAfterBank('withdraw'); setModal('bank'); } else setModal('withdraw');
   };
   const txs = tab ? data.transactions.filter((t) => t.type === tab) : data.transactions;
+  const cancel = async (t: Tx) => {
+    if (!confirm(`Hủy yêu cầu ${t.code} và hoàn ${vnd(-t.amount)}đ về ví shop?`)) return;
+    try { await api(`/seller/finance/withdrawals/${t.id}/cancel`, { method: 'POST' }); toast(`Đã hủy ${t.code}, tiền đã về ví`); reload(); } catch (e) { toast((e as Error).message); }
+  };
 
   return (
     <>
@@ -195,15 +183,18 @@ export default function SellerFinance() {
               <tr key={t.id}>
                 <td className="td whitespace-nowrap text-muted">{dateTime(t.createdAt)}</td>
                 <td className="td">
-                  <div>{t.note}</div>
+                  <div>{t.note}{t.code && <span className="ml-1.5 text-xs text-muted">· {t.code}</span>}</div>
                   {t.bankInfo && <div className="text-xs text-muted">{t.bankInfo.replace(/\d{6,}/g, mask)}</div>}
+                  {t.transferRef && <div className="text-xs text-ok">Mã giao dịch ngân hàng: {t.transferRef}</div>}
                   {t.rejectReason && <div className="text-xs text-red-700">Lý do: {t.rejectReason}. Đã hoàn tiền vào ví.</div>}
+                  {t.status === 'Đã hủy' && <div className="text-xs text-muted">Bạn đã hủy yêu cầu, tiền đã hoàn vào ví.</div>}
                 </td>
                 <td className={`td font-semibold ${STATUS_COLOR[t.status] ?? 'text-muted'}`}>
                   {t.status}
                   {t.processedAt && <div className="text-xs font-normal text-muted">{dateTime(t.processedAt)}</div>}
+                  {t.type === 'WITHDRAW' && t.status === 'Đang xử lý' && <button onClick={() => cancel(t)} className="mt-1 block text-xs font-normal text-brand hover:underline">Hủy yêu cầu</button>}
                 </td>
-                <td className={`td text-right font-semibold ${t.amount > 0 ? 'text-ok' : ''} ${t.status === 'Từ chối' ? 'text-muted line-through' : ''}`}>{t.amount > 0 ? '+' : '-'}{vnd(Math.abs(t.amount))}đ</td>
+                <td className={`td text-right font-semibold ${t.amount > 0 ? 'text-ok' : ''} ${REFUNDED.includes(t.status) ? 'text-muted line-through' : ''}`}>{t.amount > 0 ? '+' : '-'}{vnd(Math.abs(t.amount))}đ</td>
               </tr>
             ))}
           </tbody>

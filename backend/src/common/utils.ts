@@ -21,7 +21,10 @@ export const PLATFORM_FEE_RATE = 0.07; // 5% phí cố định + 2% phí thanh t
 
 /** Rút tiền của người bán: mức tối thiểu mỗi lần và các trạng thái giao dịch rút. */
 export const MIN_WITHDRAW = 50_000;
-export const WITHDRAW_STATUS = { PENDING: 'Đang xử lý', DONE: 'Hoàn tất', REJECTED: 'Từ chối' } as const;
+export const WITHDRAW_STATUS = { PENDING: 'Đang xử lý', DONE: 'Hoàn tất', REJECTED: 'Từ chối', CANCELLED: 'Đã hủy' } as const;
+/** Mã yêu cầu rút tiền (RT00046) và nội dung chuyển khoản không dấu để đối chiếu sao kê. */
+export const withdrawCode = (id: number) => `RT${String(id).padStart(5, '0')}`;
+export const transferContent = (id: number) => `GIATOT ${withdrawCode(id)}`;
 
 export function toInt(v: unknown, fallback: number): number {
   const n = Number(v);

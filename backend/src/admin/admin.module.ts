@@ -4,7 +4,7 @@ import {
 import { ApprovalStatus, Prisma, ReturnStatus } from '@prisma/client';
 import { IsBoolean, IsInt, IsOptional, IsString, Min, MinLength } from 'class-validator';
 import { Roles } from '../common/auth';
-import { makeCode, PLATFORM_FEE_RATE, slugify, toInt, WITHDRAW_STATUS } from '../common/utils';
+import { makeCode, PLATFORM_FEE_RATE, slugify, toInt, transferContent, withdrawCode, WITHDRAW_STATUS } from '../common/utils';
 import { OrdersModule, OrdersService } from '../orders/orders.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../redis/cache.service';
@@ -224,7 +224,7 @@ export class AdminService {
 
   // ---------- Rút tiền của người bán ----------
   async withdrawals(status?: string) {
-    const map: Record<string, string> = { PENDING: WITHDRAW_STATUS.PENDING, DONE: WITHDRAW_STATUS.DONE, REJECTED: WITHDRAW_STATUS.REJECTED };
+    const map: Record<string, string> = { PENDING: WITHDRAW_STATUS.PENDING, DONE: WITHDRAW_STATUS.DONE, REJECTED: WITHDRAW_STATUS.REJECTED, CANCELLED: WITHDRAW_STATUS.CANCELLED };
     const rows = await this.prisma.shopTransaction.findMany({
       where: { type: 'WITHDRAW', ...(status && map[status] ? { status: map[status] } : {}) },
       orderBy: { createdAt: 'desc' },
@@ -243,28 +243,37 @@ export class AdminService {
         pendingCount: pending._count, pendingAmount: -(pending._sum.amount ?? 0),
         doneMonthCount: doneMonth._count, doneMonthAmount: -(doneMonth._sum.amount ?? 0),
       },
-      rows: rows.map(({ shop, ...t }) => ({
+      rows: rows.map(({ shop, ...t }) => {
+        // Tài khoản nhận lấy từ ảnh chụp lúc gửi yêu cầu ("Ngân hàng · Số TK · Chủ TK"), thiếu thì dùng tài khoản hiện tại.
+        const [bankName, bankAccount, bankHolder] = t.bankInfo ? t.bankInfo.split(' · ') : [shop.bankName, shop.bankAccount, shop.bankHolder];
+        return {
         ...t,
+        code: withdrawCode(t.id),
+        transferContent: transferContent(t.id),
+        payee: bankAccount ? { bankName, bankAccount, bankHolder } : null,
         amount: -t.amount,
         shop: { id: shop.id, name: shop.name, balance: shop.balance, owner: shop.owner, bank: shop.bankAccount ? `${shop.bankName} · ${shop.bankAccount} · ${shop.bankHolder}` : null },
-      })),
+        };
+      }),
     };
   }
 
-  async processWithdrawal(id: number, approve: boolean, reason?: string) {
+  async processWithdrawal(id: number, approve: boolean, reason?: string, reference?: string) {
     const tx = await this.prisma.shopTransaction.findUnique({ where: { id }, include: { shop: true } });
     if (!tx || tx.type !== 'WITHDRAW') throw new BadRequestException('Không tìm thấy yêu cầu rút tiền');
     if (!approve && !reason?.trim()) throw new BadRequestException('Vui lòng nhập lý do từ chối');
+    const ref = reference?.trim().toUpperCase() ?? '';
+    if (approve && !/^[A-Z0-9.\-]{4,40}$/.test(ref)) throw new BadRequestException('Vui lòng nhập mã giao dịch ngân hàng (4-40 ký tự chữ/số)');
     const amount = -tx.amount;
     // Chỉ xử lý yêu cầu còn "Đang xử lý" (updateMany có điều kiện để không duyệt trùng).
     await this.prisma.$transaction(async (db) => {
       const r = await db.shopTransaction.updateMany({
         where: { id, status: WITHDRAW_STATUS.PENDING },
         data: approve
-          ? { status: WITHDRAW_STATUS.DONE, processedAt: new Date() }
+          ? { status: WITHDRAW_STATUS.DONE, processedAt: new Date(), transferRef: ref }
           : { status: WITHDRAW_STATUS.REJECTED, processedAt: new Date(), rejectReason: reason!.trim() },
       });
-      if (r.count === 0) throw new BadRequestException('Yêu cầu đã được xử lý');
+      if (r.count === 0) throw new BadRequestException('Yêu cầu đã được xử lý hoặc người bán đã hủy');
       if (!approve) {
         // Từ chối: hoàn lại tiền vào ví người bán.
         await db.shop.update({ where: { id: tx.shopId }, data: { balance: { increment: amount } } });
@@ -275,8 +284,8 @@ export class AdminService {
       tx.shop.ownerId,
       approve ? 'Rút tiền thành công' : 'Yêu cầu rút tiền bị từ chối',
       approve
-        ? `${money} đã được chuyển về ${tx.bankInfo ? maskDigits(tx.bankInfo) : (tx.shop.bankAccount ? maskAccount(tx.shop.bankAccount) : 'tài khoản ngân hàng')}.`
-        : `Yêu cầu rút ${money} bị từ chối: ${reason!.trim()}. Số tiền đã được hoàn lại vào ví shop.`,
+        ? `${withdrawCode(tx.id)}: ${money} đã được chuyển về ${tx.bankInfo ? maskDigits(tx.bankInfo) : (tx.shop.bankAccount ? maskAccount(tx.shop.bankAccount) : 'tài khoản ngân hàng')}. Mã giao dịch ngân hàng: ${ref}.`
+        : `${withdrawCode(tx.id)}: yêu cầu rút ${money} bị từ chối: ${reason!.trim()}. Số tiền đã được hoàn lại vào ví shop.`,
       'SYSTEM',
     );
     return { ok: true };
@@ -403,7 +412,7 @@ export class AdminController {
   @Post('returns/:id/reject') reject(@Param('id', ParseIntPipe) id: number) { return this.s.resolve(id, false); }
 
   @Get('withdrawals') withdrawals(@Query('status') status?: string) { return this.s.withdrawals(status); }
-  @Post('withdrawals/:id/approve') approveWithdrawal(@Param('id', ParseIntPipe) id: number) { return this.s.processWithdrawal(id, true); }
+  @Post('withdrawals/:id/approve') approveWithdrawal(@Param('id', ParseIntPipe) id: number, @Body('reference') reference?: string) { return this.s.processWithdrawal(id, true, undefined, reference); }
   @Post('withdrawals/:id/reject') rejectWithdrawal(@Param('id', ParseIntPipe) id: number, @Body('reason') reason?: string) { return this.s.processWithdrawal(id, false, reason); }
 
   @Get('banners') banners() { return this.s.banners(); }

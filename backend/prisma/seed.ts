@@ -328,7 +328,7 @@ async function main() {
   await prisma.shopTransaction.createMany({
     data: [
       { shopId: shops[0].id, type: 'SETTLEMENT', amount: 342000, status: 'Đã về ví', note: 'Đối soát đơn GT26100009' },
-      { shopId: shops[0].id, type: 'WITHDRAW', amount: -3000000, status: 'Hoàn tất', note: `Rút tiền về ${shops[0].bankName}`, bankInfo: `${shops[0].bankName} · ${shops[0].bankAccount} · ${shops[0].bankHolder}`, processedAt: new Date(Date.now() - 5 * 86400_000), createdAt: new Date(Date.now() - 6 * 86400_000) },
+      { shopId: shops[0].id, type: 'WITHDRAW', amount: -3000000, status: 'Hoàn tất', note: `Rút tiền về ${shops[0].bankName}`, bankInfo: `${shops[0].bankName} · ${shops[0].bankAccount} · ${shops[0].bankHolder}`, processedAt: new Date(Date.now() - 5 * 86400_000), transferRef: 'FT26334918275', createdAt: new Date(Date.now() - 6 * 86400_000) },
       { shopId: shops[1].id, type: 'WITHDRAW', amount: -1500000, status: 'Đang xử lý', note: `Rút tiền về ${shops[1].bankName}`, bankInfo: `${shops[1].bankName} · ${shops[1].bankAccount} · ${shops[1].bankHolder}` },
       { shopId: shops[0].id, type: 'FEE', amount: -1190000, status: 'Đã trừ', note: 'Phí sàn tháng 9' },
     ],
