@@ -23,7 +23,7 @@ interface Detail {
   options: { name: string; values: string[] }[] | null;
   freeShip: boolean;
   category: { id: number; name: string; parent: { id: number; name: string } | null };
-  brand: { id: number; name: string } | null;
+  brand: { id: number; name: string; logo: string | null } | null;
   shop: { id: number; name: string; city: string | null; isMall: boolean; rating: number; followers: number; createdAt: string; _count: { products: number } };
   reviews: { id: number; rating: number; content: string; tags: string[]; createdAt: string; user: { name: string } }[];
   related: ProductCard[];
@@ -111,7 +111,16 @@ export default function ProductPage() {
             <span><b className="text-brand">{p.rating.toFixed(1)}</b> <Stars value={p.rating} /></span>
             <span>{vnd(p.ratingCount)} đánh giá</span>
             <span>Đã bán {vnd(p.sold)}</span>
-            {p.brand && <span>Thương hiệu: <b className="text-ink">{p.brand.name}</b></span>}
+            {p.brand && (
+              <span className="flex items-center gap-1.5">
+                Thương hiệu:
+                {p.brand.logo && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.brand.logo} alt="" className="h-5 w-5 rounded-sm object-contain" />
+                )}
+                <b className="text-ink">{p.brand.name}</b>
+              </span>
+            )}
           </div>
           <div className="flex items-baseline gap-3 rounded-lg bg-canvas p-4">
             <b className="text-3xl text-brand">{vnd(p.price)}đ</b>

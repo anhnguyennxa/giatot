@@ -65,9 +65,12 @@ export default function HomePage() {
         <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(96px,1fr))' }}>
           {data.categories.map((c) => (
             <Link key={c.id} href={`/category/${c.id}`} className="flex flex-col items-center gap-2 rounded-lg px-1 py-2.5 hover:bg-brand-soft">
-              <div className="flex h-13 w-13 items-center justify-center rounded-full bg-brand-light font-bold text-brand" style={{ width: 52, height: 52 }}>
-                {initials(c.name).slice(0, 2)}
-              </div>
+              {c.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.image} alt="" className="h-[60px] w-[60px] rounded-full bg-canvas object-cover" />
+              ) : (
+                <div className="flex h-[60px] w-[60px] items-center justify-center rounded-full bg-brand-light font-bold text-brand">{initials(c.name).slice(0, 2)}</div>
+              )}
               <div className="text-center text-xs">{c.name}</div>
             </Link>
           ))}

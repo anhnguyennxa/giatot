@@ -7,18 +7,34 @@ const img = (seed: string | number) => `https://picsum.photos/seed/giatot-${seed
 const slug = (s: string) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-const CATEGORIES: [string, string[], string[]][] = [
-  ['Thời trang nam', ['Áo thun', 'Áo sơ mi', 'Quần', 'Áo khoác', 'Giày', 'Phụ kiện'], ['Nova', 'Urban', 'Kite', 'Mono', 'Pulse', 'Arc']],
-  ['Thời trang nữ', ['Giày', 'Túi', 'Váy'], ['Lina', 'Oka', 'Mira', 'Selene', 'Vivi', 'Rose']],
-  ['Điện thoại & Phụ kiện', ['Tai nghe', 'Ốp lưng', 'Sạc'], ['Lumen', 'Zenix', 'Orbit', 'Volt', 'Tano', 'Pixel']],
-  ['Máy tính', ['Balo', 'Bàn phím', 'Chuột'], ['Byte', 'Kore', 'Nexa', 'Hexa', 'Lumo', 'Aero']],
-  ['Nhà cửa', ['Bình', 'Đèn', 'Gia dụng'], ['Kito', 'Homa', 'Soho', 'Luma', 'Nest', 'Zen']],
-  ['Sắc đẹp', ['Serum', 'Son', 'Sữa rửa mặt'], ['Pure', 'Glow', 'Dewy', 'Aqua', 'Bloom', 'Leaf']],
-  ['Mẹ & bé', ['Sữa', 'Tã', 'Đồ chơi'], ['Tiny', 'Baby', 'Mimi', 'Kiddo', 'Cuddle', 'Moon']],
-  ['Thể thao', ['Giày thể thao', 'Yoga', 'Bình nước'], ['Vento', 'Fit', 'Run', 'Peak', 'Flex', 'Pro']],
-  ['Thực phẩm', ['Đồ khô', 'Đồ uống', 'Bánh kẹo'], ['Green', 'Farm', 'Tasty', 'Sun', 'Fresh', 'Mama']],
-  ['Sách', ['Văn học', 'Kỹ năng', 'Thiếu nhi'], ['Paper', 'Lotus', 'Ink', 'Page', 'Story', 'Tree']],
+// Danh mục: [tên, ảnh, danh mục con, thương hiệu [tên, ảnh]]. Ảnh lấy từ Shopee, lưu trong frontend/public/images.
+const CATEGORIES: [string, string, string[], [string, string][]][] = [
+  ['Thời trang nam', 'thoi-trang-nam', ['Áo thun', 'Áo sơ mi', 'Quần', 'Áo khoác', 'Giày', 'Phụ kiện'],
+    [['Coolmate', 'coolmate'], ['Routine', 'routine'], ['YODY', 'yody'], ['Owen', 'owen'], ['Aristino', 'aristino'], ["Levi's", 'levis']]],
+  ['Thời trang nữ', 'thoi-trang-nu', ['Giày', 'Túi', 'Váy'],
+    [['IVY moda', 'ivymoda'], ['Canifa', 'canifa'], ['Juno', 'juno'], ['Vascara', 'vascara'], ['Elise', 'elise'], ['Hnoss', 'hnoss']]],
+  ['Điện thoại & Phụ kiện', 'dien-thoai-phu-kien', ['Tai nghe', 'Ốp lưng', 'Sạc'],
+    [['Apple', 'apple'], ['Samsung', 'samsung'], ['Xiaomi', 'xiaomi'], ['Anker', 'anker'], ['Baseus', 'baseus'], ['JBL', 'jbl']]],
+  ['Máy tính', 'may-tinh', ['Balo', 'Bàn phím', 'Chuột'],
+    [['Logitech', 'logitech'], ['ASUS', 'asus'], ['Lenovo', 'lenovo'], ['Dell', 'dell'], ['Akko', 'akko'], ['HP', 'hp']]],
+  ['Nhà cửa', 'nha-cua', ['Bình', 'Đèn', 'Gia dụng'],
+    [['Lock&Lock', 'locknlock'], ['Sunhouse', 'sunhouse'], ['Philips', 'philips'], ['Elmich', 'elmich'], ['Rạng Đông', 'rangdong'], ['Kangaroo', 'kangaroo']]],
+  ['Sắc đẹp', 'sac-dep', ['Serum', 'Son', 'Sữa rửa mặt'],
+    [['La Roche-Posay', 'laroche'], ['Cocoon', 'cocoon'], ["L'Oréal", 'loreal'], ['Innisfree', 'innisfree'], ['3CE', '3ce'], ['Cetaphil', 'cetaphil']]],
+  ['Mẹ & bé', 'me-be', ['Sữa', 'Tã', 'Đồ chơi'],
+    [['Bobby', 'bobby'], ['Huggies', 'huggies'], ['Pigeon', 'pigeon'], ['Abbott', 'abbott'], ['Meiji', 'meiji'], ['Moony', 'moony']]],
+  ['Thể thao', 'the-thao', ['Giày thể thao', 'Yoga', 'Bình nước'],
+    [['Nike', 'nike'], ['adidas', 'adidas'], ["Biti's", 'bitis'], ['Puma', 'puma'], ['Li-Ning', 'lining'], ['Kamito', 'kamito']]],
+  ['Thực phẩm', 'thuc-pham', ['Đồ khô', 'Đồ uống', 'Bánh kẹo'],
+    [['Vinamilk', 'vinamilk'], ['Nestlé', 'nestle'], ['TH true MILK', 'thtrue'], ['Oishi', 'oishi'], ['Orion', 'orion'], ['Trung Nguyên', 'trungnguyen']]],
+  ['Sách', 'sach', ['Văn học', 'Kỹ năng', 'Thiếu nhi'],
+    [['Nhã Nam', 'nhanam'], ['Kim Đồng', 'kimdong'], ['Alpha Books', 'alpha'], ['First News', 'firstnews'], ['NXB Trẻ', 'nxbtre'], ['Đinh Tị', 'dinhti']]],
 ];
+
+// Số sản phẩm đầu danh sách đã có ảnh thật (frontend/public/images/products/p{k}-{1..4}.jpg)
+const PRODUCTS_WITH_PHOTOS = 14;
+const productImages = (k: number) =>
+  k < PRODUCTS_WITH_PHOTOS ? [1, 2, 3, 4].map((n) => `/images/products/p${k}-${n}.jpg`) : [img(k), img(`${k}-b`), img(`${k}-c`), img(`${k}-d`)];
 
 // [tên shop, email, thành phố, districtId, wardCode, mall]
 const SHOPS: [string, string, string, number, string, boolean][] = [
@@ -34,44 +50,44 @@ const SHOPS: [string, string, string, number, string, boolean][] = [
 
 // [tên, shop index, danh mục index, sub index, brand index, giá, giá gốc, kho, đã bán, flash, freeShip]
 const PRODUCTS: [string, number, number, number, number, number, number | null, number, number, boolean, boolean][] = [
-  ['Tai nghe không dây chống ồn Lumen Pro', 0, 2, 0, 0, 489000, 690000, 128, 1240, true, true],
-  ['Loa bluetooth mini chống nước', 0, 2, 0, 0, 359000, 450000, 6, 860, false, true],
-  ['Tai nghe in-ear có dây bass mạnh', 0, 2, 0, 1, 129000, 159000, 0, 2310, false, false],
+  ['Tai nghe không dây chống ồn ANC Pro', 0, 2, 0, 5, 489000, 690000, 128, 1240, true, true],
+  ['Loa bluetooth mini chống nước', 0, 2, 0, 5, 359000, 450000, 6, 860, false, true],
+  ['Tai nghe in-ear có dây bass mạnh', 0, 2, 0, 2, 129000, 159000, 0, 2310, false, false],
   ['Sạc nhanh 20W USB-C chính hãng', 0, 2, 2, 3, 159000, 220000, 342, 3120, true, true],
-  ['Ốp lưng điện thoại trong suốt chống sốc', 0, 2, 1, 5, 49000, 79000, 900, 5400, true, false],
-  ['Bàn phím cơ không dây 75%', 0, 3, 1, 0, 899000, 1090000, 54, 410, false, true],
-  ['Chuột không dây yên tĩnh', 0, 3, 2, 1, 199000, 259000, 210, 1890, true, true],
-  ['Balo laptop chống nước 15.6 inch', 0, 3, 0, 5, 329000, 450000, 77, 760, false, true],
-  ['Áo thun cotton form rộng unisex', 1, 1, 2, 0, 129000, 199000, 500, 4200, true, false],
+  ['Ốp lưng điện thoại trong suốt chống sốc', 0, 2, 1, 4, 49000, 79000, 900, 5400, true, false],
+  ['Bàn phím cơ không dây 75%', 0, 3, 1, 4, 899000, 1090000, 54, 410, false, true],
+  ['Chuột không dây yên tĩnh', 0, 3, 2, 0, 199000, 259000, 210, 1890, true, true],
+  ['Balo laptop chống nước 15.6 inch', 0, 3, 0, 2, 329000, 450000, 77, 760, false, true],
+  ['Áo thun cotton form rộng unisex', 1, 1, 2, 1, 129000, 199000, 500, 4200, true, false],
   ['Áo thun nam cổ tròn basic', 1, 0, 0, 0, 99000, 149000, 640, 5320, true, false],
-  ['Áo sơ mi nam dài tay công sở', 1, 0, 1, 1, 259000, 320000, 180, 980, false, true],
-  ['Quần jean nam ống đứng', 1, 0, 2, 2, 349000, 420000, 140, 1320, false, true],
-  ['Áo khoác gió nam hai lớp', 1, 0, 3, 3, 329000, 450000, 95, 870, true, true],
-  ['Quần short kaki nam', 1, 0, 2, 4, 189000, 230000, 260, 1540, false, false],
-  ['Áo polo nam phối viền', 1, 0, 0, 5, 219000, 279000, 300, 2100, false, true],
-  ['Giày sneaker nam trắng', 1, 0, 4, 0, 459000, 590000, 66, 690, false, true],
-  ['Thắt lưng da nam khóa tự động', 1, 0, 5, 1, 179000, 250000, 150, 1120, false, false],
-  ['Túi tote vải canvas', 1, 1, 1, 1, 89000, 120000, 420, 3380, true, false],
-  ['Váy hoa dáng xòe vintage', 1, 1, 2, 2, 279000, 350000, 88, 640, false, true],
+  ['Áo sơ mi nam dài tay công sở', 1, 0, 1, 3, 259000, 320000, 180, 980, false, true],
+  ['Quần jean nam ống đứng', 1, 0, 2, 5, 349000, 420000, 140, 1320, false, true],
+  ['Áo khoác gió nam hai lớp', 1, 0, 3, 2, 329000, 450000, 95, 870, true, true],
+  ['Quần short kaki nam', 1, 0, 2, 1, 189000, 230000, 260, 1540, false, false],
+  ['Áo polo nam phối viền', 1, 0, 0, 4, 219000, 279000, 300, 2100, false, true],
+  ['Giày sneaker nam trắng', 1, 0, 4, 1, 459000, 590000, 66, 690, false, true],
+  ['Thắt lưng da nam khóa tự động', 1, 0, 5, 4, 179000, 250000, 150, 1120, false, false],
+  ['Túi tote vải canvas', 1, 1, 1, 2, 89000, 120000, 420, 3380, true, false],
+  ['Váy hoa dáng xòe vintage', 1, 1, 2, 0, 279000, 350000, 88, 640, false, true],
   ['Bình giữ nhiệt inox 500ml', 2, 4, 0, 0, 189000, 249000, 300, 2780, true, true],
-  ['Đèn bàn LED cảm ứng 3 chế độ', 2, 4, 1, 1, 215000, 290000, 120, 1630, false, true],
+  ['Đèn bàn LED cảm ứng 3 chế độ', 2, 4, 1, 4, 215000, 290000, 120, 1630, false, true],
   ['Nồi chiên không dầu 5L', 2, 4, 2, 2, 1190000, 1590000, 40, 380, true, true],
-  ['Bộ hộp đựng thực phẩm thủy tinh', 2, 4, 2, 4, 245000, 299000, 160, 920, false, false],
+  ['Bộ hộp đựng thực phẩm thủy tinh', 2, 4, 2, 0, 245000, 299000, 160, 920, false, false],
   ['Serum dưỡng ẩm Hyaluronic 30ml', 3, 5, 0, 0, 245000, 320000, 260, 3010, true, true],
-  ['Son kem lì mềm môi', 3, 5, 1, 1, 159000, 199000, 380, 4120, false, false],
-  ['Sữa rửa mặt dịu nhẹ 150ml', 3, 5, 2, 3, 129000, 165000, 420, 3560, false, true],
-  ['Giày sneaker nữ đế êm', 4, 7, 0, 0, 459000, 620000, 74, 1210, true, true],
-  ['Thảm yoga TPE chống trượt', 4, 7, 1, 1, 259000, 340000, 110, 830, false, true],
-  ['Bình nước thể thao 1L', 4, 7, 2, 2, 99000, 139000, 500, 2650, false, false],
-  ['Đồ chơi xếp hình gỗ cho bé', 5, 6, 2, 0, 189000, 239000, 150, 970, false, true],
-  ['Tã quần siêu thấm size M', 5, 6, 1, 1, 269000, 310000, 200, 1840, true, true],
-  ['Sữa bột dinh dưỡng 800g', 5, 6, 0, 2, 459000, 499000, 60, 720, false, true],
+  ['Son kem lì mềm môi', 3, 5, 1, 4, 159000, 199000, 380, 4120, false, false],
+  ['Sữa rửa mặt dịu nhẹ 150ml', 3, 5, 2, 5, 129000, 165000, 420, 3560, false, true],
+  ['Giày sneaker nữ đế êm', 4, 7, 0, 2, 459000, 620000, 74, 1210, true, true],
+  ['Thảm yoga TPE chống trượt', 4, 7, 1, 4, 259000, 340000, 110, 830, false, true],
+  ['Bình nước thể thao 1L', 4, 7, 2, 0, 99000, 139000, 500, 2650, false, false],
+  ['Đồ chơi xếp hình gỗ cho bé', 5, 6, 2, 2, 189000, 239000, 150, 970, false, true],
+  ['Tã quần siêu thấm size M', 5, 6, 1, 0, 269000, 310000, 200, 1840, true, true],
+  ['Sữa bột dinh dưỡng 800g', 5, 6, 0, 3, 459000, 499000, 60, 720, false, true],
   ['Tiểu thuyết "Mùa hè xanh"', 6, 9, 0, 0, 98000, 120000, 300, 1430, false, false],
-  ['Sách kỹ năng quản lý thời gian', 6, 9, 1, 1, 115000, 139000, 260, 1980, false, false],
-  ['Truyện tranh thiếu nhi (bộ 5 cuốn)', 6, 9, 2, 2, 175000, 225000, 140, 860, true, true],
-  ['Cà phê rang xay Cầu Đất 500g', 7, 8, 1, 0, 165000, 199000, 230, 2240, true, false],
-  ['Hạt điều rang muối 500g', 7, 8, 0, 1, 189000, 230000, 180, 1560, false, true],
-  ['Bánh quy bơ hộp thiếc', 7, 8, 2, 2, 129000, 159000, 260, 1290, false, false],
+  ['Sách kỹ năng quản lý thời gian', 6, 9, 1, 2, 115000, 139000, 260, 1980, false, false],
+  ['Truyện tranh thiếu nhi (bộ 5 cuốn)', 6, 9, 2, 1, 175000, 225000, 140, 860, true, true],
+  ['Cà phê rang xay Cầu Đất 500g', 7, 8, 1, 5, 165000, 199000, 230, 2240, true, false],
+  ['Hạt điều rang muối 500g', 7, 8, 0, 3, 189000, 230000, 180, 1560, false, true],
+  ['Bánh quy bơ hộp thiếc', 7, 8, 2, 4, 129000, 159000, 260, 1290, false, false],
 ];
 
 async function main() {
@@ -106,12 +122,12 @@ async function main() {
 
   console.log('Tạo danh mục và thương hiệu...');
   const cats: { c: Category; children: Category[]; brands: Brand[] }[] = [];
-  for (const [i, [name, subs, brands]] of CATEGORIES.entries()) {
-    const c = await prisma.category.create({ data: { name, slug: slug(name), sortOrder: i } });
+  for (const [i, [name, image, subs, brands]] of CATEGORIES.entries()) {
+    const c = await prisma.category.create({ data: { name, slug: slug(name), sortOrder: i, image: `/images/categories/${image}.jpg` } });
     const children: Category[] = [];
     for (const [j, s] of subs.entries()) children.push(await prisma.category.create({ data: { name: s, slug: `${slug(name)}-${slug(s)}`, parentId: c.id, sortOrder: j } }));
     const bs: Brand[] = [];
-    for (const b of brands) bs.push(await prisma.brand.create({ data: { name: b, categoryId: c.id } }));
+    for (const [b, logo] of brands) bs.push(await prisma.brand.create({ data: { name: b, logo: `/images/brands/${logo}.jpg`, categoryId: c.id } }));
     cats.push({ c, children, brands: bs });
   }
 
@@ -152,7 +168,7 @@ async function main() {
           name, shopId: shops[si].id, categoryId: cat.children[sub]?.id ?? cat.c.id, brandId: cat.brands[bi].id,
           price, originalPrice: orig, stock, sold, isFlashSale: flash, freeShip, status: 'APPROVED',
           rating: Math.round((4.3 + (k % 7) / 10) * 10) / 10, ratingCount: Math.round(sold / 3),
-          images: [img(k), img(`${k}-b`), img(`${k}-c`), img(`${k}-d`)],
+          images: productImages(k),
           weight: ci === 4 ? 1500 : ci === 9 ? 400 : 300,
           options: ci <= 1 ? [{ name: 'Màu sắc', values: ['Đen', 'Trắng', 'Xanh'] }, { name: 'Kích cỡ', values: ['S', 'M', 'L', 'XL'] }]
             : ci === 2 || ci === 3 ? [{ name: 'Màu sắc', values: ['Đen', 'Trắng'] }, { name: 'Phiên bản', values: ['Tiêu chuẩn', 'Cao cấp'] }] : undefined,
@@ -161,14 +177,19 @@ async function main() {
       }),
     );
   }
-  // Sản phẩm chờ duyệt
+  // Sản phẩm chờ duyệt (dùng lại ảnh cùng loại đã có)
+  const PENDING_PHOTO: Record<string, string> = {
+    'Tai nghe chống ồn Pro Max bản quốc tế': '/images/products/p0-4.jpg',
+    'Áo khoác dù nam chống nắng': '/images/products/p12-4.jpg',
+    'Sạc nhanh 65W GaN ba cổng': '/images/products/p3-4.jpg',
+  };
   for (const [name, si, ci, price, flag] of [
     ['Tai nghe chống ồn Pro Max bản quốc tế', 0, 2, 890000, 'Chưa có giấy ủy quyền thương hiệu'],
     ['Serum vitamin C sáng da 30ml', 3, 5, 245000, null],
     ['Áo khoác dù nam chống nắng', 1, 0, 329000, null],
     ['Sạc nhanh 65W GaN ba cổng', 0, 2, 399000, 'Mô tả có từ khóa bị hạn chế'],
   ] as const) {
-    await prisma.product.create({ data: { name, shopId: shops[si].id, categoryId: cats[ci].c.id, price, stock: 50, status: 'PENDING', flag, images: [img(name.length)] } });
+    await prisma.product.create({ data: { name, shopId: shops[si].id, categoryId: cats[ci].c.id, price, stock: 50, status: 'PENDING', flag, images: [PENDING_PHOTO[name] ?? img(name.length)] } });
   }
 
   console.log('Tạo voucher, banner...');

@@ -24,17 +24,18 @@ export interface ProductCard {
   freeShip: boolean;
   stock: number;
   shop: { id: number; name: string; city: string | null; isMall: boolean };
-  brand: { id: number; name: string } | null;
+  brand: { id: number; name: string; logo?: string | null } | null;
 }
 
 export interface Category {
   id: number;
   name: string;
   slug: string;
+  image?: string | null;
   visible: boolean;
   parentId: number | null;
   children?: Category[];
-  brands?: { id: number; name: string }[];
+  brands?: { id: number; name: string; logo?: string | null }[];
 }
 
 export interface Banner {

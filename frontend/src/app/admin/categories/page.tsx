@@ -8,7 +8,7 @@ import { useApp } from '@/lib/app-context';
 
 interface Cat {
   id: number; name: string; visible: boolean; parentId: number | null;
-  brands: { id: number; name: string }[]; _count: { products: number };
+  image: string | null; brands: { id: number; name: string; logo: string | null }[]; _count: { products: number };
 }
 const PAL = ['#1F4E9C', '#B4401F', '#4A6B17', '#6B4524', '#0F6B62', '#4B3A9C'];
 
@@ -65,7 +65,12 @@ export default function AdminCategories() {
             <div className="flex flex-wrap gap-2.5">
               {cat.brands.map((b, i) => (
                 <div key={b.id} className="flex items-center gap-2 rounded-lg border border-line py-2 pl-2.5 pr-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-md text-[13px] font-bold text-white" style={{ background: PAL[i % PAL.length] }}>{b.name[0]}</div>
+                  {b.logo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={b.logo} alt="" className="h-7 w-7 rounded-md object-contain" />
+                  ) : (
+                    <div className="flex h-7 w-7 items-center justify-center rounded-md text-[13px] font-bold text-white" style={{ background: PAL[i % PAL.length] }}>{b.name[0]}</div>
+                  )}
                   <span className="text-[13px] font-medium">{b.name}</span>
                   <button onClick={() => call(`/admin/brands/${b.id}`, undefined, 'DELETE')} className="text-sm text-muted hover:text-red-700" aria-label={`Xóa ${b.name}`}>✕</button>
                 </div>

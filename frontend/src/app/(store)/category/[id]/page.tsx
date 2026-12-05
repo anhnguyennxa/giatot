@@ -54,7 +54,11 @@ export default function CategoryPage() {
         ))}
       </aside>
       <section className="flex min-w-0 flex-1 basis-[440px] flex-col gap-3">
-        <div className="flex h-28 items-end rounded-lg bg-[linear-gradient(120deg,#FDEDE4,#FFF3D1)] px-5 py-4">
+        <div className="flex h-28 items-center gap-4 rounded-lg bg-[linear-gradient(120deg,#FDEDE4,#FFF3D1)] px-5 py-4">
+          {cat.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={cat.image} alt="" className="h-20 w-20 rounded-full bg-white object-cover p-1" />
+          )}
           <b className="text-xl text-brand">{cat.name}</b>
         </div>
         <div className="text-[13px] text-muted"><Link href="/" className="hover:text-brand">Trang chủ</Link> › {cat.name}{subName && ` › ${subName}`}</div>
@@ -74,12 +78,17 @@ export default function CategoryPage() {
             <div className="flex gap-2.5 overflow-x-auto">
               {cat.brands.map((b, i) => {
                 const [bg, fg] = BRAND_PAL[i % BRAND_PAL.length];
+                const on = brand === b.id;
                 return (
-                  <button key={b.id} onClick={() => { setBrand(brand === b.id ? null : b.id); setPage(1); }}
-                    className="flex h-[72px] w-24 flex-none flex-col items-center justify-center gap-1 rounded-lg border-2"
-                    style={{ background: bg, color: fg, borderColor: brand === b.id ? fg : 'transparent' }}>
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold" style={{ background: fg, color: bg }}>{b.name[0]}</span>
-                    <span className="text-[9px] font-bold tracking-[2px]">{b.name.toUpperCase()}</span>
+                  <button key={b.id} onClick={() => { setBrand(on ? null : b.id); setPage(1); }} title={b.name}
+                    className={`flex w-24 flex-none flex-col items-center gap-1.5 rounded-lg border-2 bg-white p-1.5 ${on ? 'border-brand' : 'border-line hover:border-brand/50'}`}>
+                    {b.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={b.logo} alt={b.name} className="h-14 w-full rounded object-contain" />
+                    ) : (
+                      <span className="flex h-14 w-full items-center justify-center rounded text-lg font-bold" style={{ background: bg, color: fg }}>{b.name[0]}</span>
+                    )}
+                    <span className={`w-full truncate text-[11px] font-semibold ${on ? 'text-brand' : 'text-ink'}`}>{b.name}</span>
                   </button>
                 );
               })}

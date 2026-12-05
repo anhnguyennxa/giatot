@@ -8,7 +8,7 @@ import { CacheService } from '../redis/cache.service';
 export const CARD_SELECT = {
   id: true, name: true, price: true, originalPrice: true, sold: true, rating: true, images: true, freeShip: true, stock: true,
   shop: { select: { id: true, name: true, city: true, isMall: true } },
-  brand: { select: { id: true, name: true } },
+  brand: { select: { id: true, name: true, logo: true } },
 } satisfies Prisma.ProductSelect;
 
 /** Điều kiện để sản phẩm hiển thị cho người mua. */
@@ -98,7 +98,7 @@ export class CatalogService {
         where: { id, ...LIVE_PRODUCT },
         include: {
           category: { select: { id: true, name: true, parent: { select: { id: true, name: true } } } },
-          brand: { select: { id: true, name: true } },
+          brand: { select: { id: true, name: true, logo: true } },
           shop: { select: { id: true, name: true, city: true, isMall: true, rating: true, followers: true, logo: true, createdAt: true, _count: { select: { products: true } } } },
           reviews: { take: 10, orderBy: { createdAt: 'desc' }, include: { user: { select: { name: true, avatar: true } } } },
         },

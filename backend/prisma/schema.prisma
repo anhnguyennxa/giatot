@@ -138,6 +138,7 @@ model Category {
   id        Int        @id @default(autoincrement())
   name      String
   slug      String     @unique
+  image     String?
   visible   Boolean    @default(true)
   sortOrder Int        @default(0)
   parentId  Int?
@@ -150,6 +151,7 @@ model Category {
 model Brand {
   id         Int       @id @default(autoincrement())
   name       String
+  logo       String?
   categoryId Int
   category   Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   products   Product[]
