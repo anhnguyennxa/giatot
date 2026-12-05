@@ -50,5 +50,3 @@ databases:
   - name: giatot-db
     plan: free
     region: singapore
-    databaseName: giatot
-    user: giatot
