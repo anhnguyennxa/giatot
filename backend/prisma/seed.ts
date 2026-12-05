@@ -32,9 +32,13 @@ const CATEGORIES: [string, string, string[], [string, string][]][] = [
 ];
 
 // Ảnh sản phẩm thật: frontend/public/images/products/p{k}-{1..4}.jpg (mọi sản phẩm trong PRODUCTS)
-const PRODUCTS_WITH_PHOTOS = 38;
+const PRODUCTS_WITH_PHOTOS = 88;
+// Sản phẩm có ít hơn 4 ảnh đúng hãng trên Shopee
+const PHOTO_COUNT: Record<number, number> = { 38: 3, 39: 2, 44: 3, 55: 3, 56: 3, 72: 3, 75: 1, 83: 2, 86: 2 };
 const productImages = (k: number) =>
-  k < PRODUCTS_WITH_PHOTOS ? [1, 2, 3, 4].map((n) => `/images/products/p${k}-${n}.jpg`) : [img(k), img(`${k}-b`), img(`${k}-c`), img(`${k}-d`)];
+  k < PRODUCTS_WITH_PHOTOS
+    ? Array.from({ length: PHOTO_COUNT[k] ?? 4 }, (_, n) => `/images/products/p${k}-${n + 1}.jpg`)
+    : [img(k), img(`${k}-b`), img(`${k}-c`), img(`${k}-d`)];
 
 // [tên shop, email, thành phố, districtId, wardCode, mall, ảnh] – shop Mall thật trên Shopee, logo/bìa trong frontend/public/images/shops
 const SHOPS: [string, string, string, number, string, boolean, string][] = [
@@ -46,6 +50,14 @@ const SHOPS: [string, string, string, number, string, boolean, string][] = [
   ['Pigeon Official Store', 'tiny@giatot.vn', 'Hà Nội', 1493, '149301', true, 'pigeon'],
   ['Nhà sách FAHASA', 'paper@giatot.vn', 'Vĩnh Long', 1560, '156001', true, 'fahasa'],
   ['Orion VN Official Store', 'bean@giatot.vn', 'Đà Nẵng', 1527, '152701', true, 'orion'],
+  // Shop thường bán nhiều thương hiệu (không có ảnh logo/bìa riêng)
+  ['Thời Trang Phố Store', 'phostore@giatot.vn', 'TP. Hồ Chí Minh', 1443, '144301', false, ''],
+  ['Công Nghệ Số 24h', 'congnghe24h@giatot.vn', 'Hà Nội', 1490, '149001', false, ''],
+  ['Gia Dụng Nhà Xinh', 'nhaxinh@giatot.vn', 'Cần Thơ', 1573, '157301', false, ''],
+  ['Beauty Corner', 'beautycorner@giatot.vn', 'TP. Hồ Chí Minh', 1445, '144501', false, ''],
+  ['Mẹ Bé Yêu Shop', 'mebeyeu@giatot.vn', 'Vĩnh Long', 1561, '156101', false, ''],
+  ['Sport Zone VN', 'sportzone@giatot.vn', 'Đà Nẵng', 1528, '152801', false, ''],
+  ['Tạp Hóa Online GT', 'taphoa@giatot.vn', 'Hà Nội', 1491, '149101', false, ''],
 ];
 
 // [tên, shop index, danh mục index, sub index, brand index, giá, giá gốc, kho, đã bán, flash, freeShip]
@@ -89,6 +101,57 @@ const PRODUCTS: [string, number, number, number, number, number, number | null, 
   ['Bánh Chocopie Orion hộp 12 cái', 7, 8, 0, 4, 59000, 69000, 230, 2240, true, false],
   ["Snack khoai tây O'Star Orion vị kem chua", 7, 8, 1, 4, 18000, 22000, 180, 1560, false, true],
   ['Bánh Custas Orion hộp 12 cái', 7, 8, 0, 4, 65000, 75000, 260, 1290, false, false],
+  // Các thương hiệu không có shop riêng: bán qua shop thường nhiều thương hiệu (sub -1 = gắn thẳng danh mục cha)
+  ['Áo ba lỗ nam Coolmate thể thao', 8, 0, 0, 0, 159000, 199000, 420, 3650, true, false],
+  ['Quần tây nam Routine ống đứng', 8, 0, 2, 1, 399000, 499000, 130, 980, false, true],
+  ['Áo sơ mi nam Owen dài tay sợi tre', 8, 0, 1, 3, 395000, 495000, 90, 760, false, true],
+  ['Áo polo nam Aristino cổ bẻ', 8, 0, 0, 4, 450000, 595000, 75, 540, false, true],
+  ["Quần jean nam Levi's 511 Slim", 8, 0, 2, 5, 1290000, 1690000, 40, 410, true, true],
+  ['Đầm công sở nữ IVY moda', 8, 1, 1, 0, 890000, 1190000, 55, 380, false, true],
+  ['Áo thun nữ Canifa cotton', 8, 1, 0, 1, 149000, 199000, 380, 2900, true, false],
+  ['Giày cao gót nữ Juno mũi nhọn 7cm', 8, 1, -1, 2, 450000, 590000, 70, 820, false, true],
+  ['Túi xách nữ Vascara thời trang', 8, 1, -1, 3, 595000, 750000, 60, 640, false, true],
+  ['Đầm nữ Elise dáng chữ A', 8, 1, 1, 4, 990000, 1290000, 35, 290, false, true],
+  ['Đầm nữ Hnoss dự tiệc', 8, 1, 1, 5, 650000, 850000, 80, 470, false, false],
+  ['Củ sạc Apple 20W USB-C chính hãng', 9, 2, 2, 0, 490000, 590000, 180, 6320, true, true],
+  ['Tai nghe Samsung Galaxy Buds FE', 9, 2, 0, 1, 1490000, 2190000, 60, 870, false, true],
+  ['Sạc dự phòng Xiaomi 10000mAh 22.5W', 9, 2, 2, 2, 299000, 399000, 240, 4100, true, false],
+  ['Củ sạc Anker Nano 20W USB-C', 9, 2, 2, 3, 249000, 350000, 310, 2650, false, true],
+  ['Tai nghe bluetooth JBL Tune 520BT', 9, 2, 0, 5, 990000, 1290000, 85, 1150, false, true],
+  ['Chuột không dây Logitech M331 Silent', 9, 3, 2, 0, 299000, 399000, 260, 5200, true, true],
+  ['Balo laptop ASUS 15.6 inch', 9, 3, 0, 1, 450000, 590000, 70, 430, false, true],
+  ['Chuột không dây Lenovo 300', 9, 3, 2, 2, 149000, 199000, 300, 1870, false, false],
+  ['Bộ bàn phím chuột không dây Dell KM3322W', 9, 3, 1, 3, 490000, 650000, 90, 760, false, true],
+  ['Bàn phím cơ Akko 3087 Tenkeyless', 9, 3, 1, 4, 1090000, 1390000, 45, 520, true, true],
+  ['Chuột không dây HP X200', 9, 3, 2, 5, 189000, 250000, 220, 1340, false, false],
+  ['Nồi cơm điện Sunhouse 1.8L', 10, 4, 2, 1, 690000, 890000, 80, 1260, true, true],
+  ['Máy xay sinh tố Philips HR2041', 10, 4, 2, 2, 990000, 1290000, 50, 640, false, true],
+  ['Bình giữ nhiệt Elmich inox 304 500ml', 10, 4, 0, 3, 229000, 299000, 210, 1780, false, false],
+  ['Đèn bàn LED Rạng Đông chống cận', 10, 4, 2, 4, 299000, 380000, 130, 950, false, true],
+  ['Máy lọc nước Kangaroo RO 10 lõi', 10, 4, 2, 5, 5490000, 7290000, 15, 120, false, true],
+  ['Gel rửa mặt bí đao Cocoon 140ml', 11, 5, 2, 1, 145000, 175000, 400, 3870, true, false],
+  ["Serum L'Oréal Revitalift 1.5% Hyaluronic Acid 30ml", 11, 5, 0, 2, 379000, 499000, 160, 2210, false, true],
+  ['Kem chống nắng Innisfree Daily UV Defense 50ml', 11, 5, 1, 3, 325000, 420000, 190, 1640, false, true],
+  ['Son kem lì 3CE Velvet Lip Tint', 11, 5, -1, 4, 299000, 390000, 250, 2980, true, false],
+  ['Sữa rửa mặt Cetaphil Gentle Skin Cleanser 500ml', 11, 5, 2, 5, 389000, 480000, 230, 3320, false, true],
+  ['Tã quần Bobby size L 68 miếng', 12, 6, -1, 0, 349000, 399000, 180, 2560, true, true],
+  ['Tã dán Huggies size M 76 miếng', 12, 6, -1, 1, 329000, 379000, 150, 1980, false, true],
+  ['Sữa bột Abbott Similac số 1 900g', 12, 6, -1, 3, 589000, 650000, 70, 870, false, true],
+  ['Sữa Meiji nội địa Nhật số 0 800g', 12, 6, -1, 4, 525000, 590000, 60, 740, false, true],
+  ['Tã quần Moony size M 58 miếng', 12, 6, -1, 5, 365000, 420000, 120, 1130, false, false],
+  ['Giày đá bóng Nike Mercurial Vapor', 13, 7, 0, 0, 1890000, 2290000, 45, 690, true, true],
+  ["Giày thể thao Biti's Hunter Street", 13, 7, 0, 2, 790000, 990000, 110, 2340, false, true],
+  ['Giày thể thao Puma Smash V2', 13, 7, 0, 3, 1290000, 1590000, 40, 380, false, true],
+  ['Vợt cầu lông Li-Ning Axforce', 13, 7, 2, 4, 1150000, 1450000, 35, 420, false, true],
+  ['Giày đá bóng Kamito TA11', 13, 7, 0, 5, 499000, 650000, 90, 1560, true, false],
+  ['Thùng 48 hộp sữa tươi Vinamilk 100% ít đường 180ml', 14, 8, -1, 0, 399000, 440000, 120, 3980, true, true],
+  ['Thùng 48 hộp sữa Milo Nestlé 180ml', 14, 8, -1, 1, 389000, 430000, 110, 2870, false, true],
+  ['Thùng 48 hộp sữa tươi TH true MILK 180ml', 14, 8, -1, 2, 409000, 450000, 100, 2650, false, true],
+  ['Bánh que nhân kem Oishi Akiko hộp 20 gói', 14, 8, 0, 3, 45000, 52000, 600, 5100, false, false],
+  ['Cà phê G7 hòa tan 3in1 Trung Nguyên hộp 21 gói', 14, 8, -1, 5, 59000, 69000, 350, 4320, false, false],
+  ['Đắc Nhân Tâm (First News)', 6, 9, 1, 3, 86000, 108000, 500, 8900, true, false],
+  ['Cho tôi xin một vé đi tuổi thơ - Nguyễn Nhật Ánh', 6, 9, 0, 4, 80000, 100000, 320, 4560, false, false],
+  ['Bộ sách Ehon Nhật Bản cho bé (Đinh Tị)', 6, 9, 2, 5, 155000, 199000, 140, 1250, false, true],
 ];
 
 async function main() {
@@ -140,10 +203,11 @@ async function main() {
       await prisma.shop.create({
         data: {
           ownerId: owner.id, name, city, districtId, wardCode, isMall, status: 'APPROVED',
-          logo: `/images/shops/${image}-logo.jpg`, cover: `/images/shops/${image}-cover.jpg`,
+          logo: image ? `/images/shops/${image}-logo.jpg` : null, cover: image ? `/images/shops/${image}-cover.jpg` : null,
           description: `${name} - hàng chính hãng, giao nhanh toàn quốc.`,
           pickupAddress: `${10 + i} Đường số ${i + 1}, ${city}`, pickupPhone: `09080000${i}${i}`,
-          followers: 12400 - i * 1300, rating: 4.9 - i * 0.05, balance: 4250000 - i * 300000,
+          followers: isMall ? 12400 - i * 1300 : 950 + i * 170, rating: isMall ? 4.9 - i * 0.05 : 4.7 - (i % 4) * 0.1,
+          balance: isMall ? 4250000 - i * 300000 : 600000 + i * 45000,
           businessType: isMall ? 'Doanh nghiệp' : 'Cá nhân',
         },
       }),
