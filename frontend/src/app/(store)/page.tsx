@@ -121,11 +121,15 @@ export default function HomePage() {
                 const [bg, fg] = MALL_PAL[i % MALL_PAL.length];
                 return (
                   <Link key={m.id} href={`/shop/${m.id}`} className="flex flex-col overflow-hidden rounded-lg border border-line hover:border-brand">
-                    <div className="flex h-20 flex-col items-center justify-center gap-1.5" style={{ background: bg }}>
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full text-base font-bold" style={{ background: fg, color: bg }}>{m.name[0]}</div>
-                      <span className="text-[9px] font-bold tracking-[2px]" style={{ color: fg }}>{m.name.toUpperCase().split(' ')[0]}</span>
+                    <div className="relative h-20 bg-cover bg-center" style={m.cover ? { backgroundImage: `url(${m.cover})` } : { background: bg }}>
+                      {m.logo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={m.logo} alt="" className="absolute -bottom-4 left-2.5 h-10 w-10 rounded-full border-2 border-white bg-white object-contain shadow" />
+                      ) : (
+                        <div className="absolute -bottom-4 left-2.5 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-base font-bold" style={{ background: fg, color: bg }}>{m.name[0]}</div>
+                      )}
                     </div>
-                    <div className="flex flex-col gap-0.5 px-2.5 py-2">
+                    <div className="flex flex-col gap-0.5 px-2.5 pb-2 pt-5">
                       <span className="self-start rounded-sm bg-brand px-1.5 text-[10px] font-semibold text-white">Mall</span>
                       <span className="text-[13px] font-medium">{m.name}</span>
                       <span className="text-xs text-brand">★ {m.rating.toFixed(1)} · {m.city}</span>

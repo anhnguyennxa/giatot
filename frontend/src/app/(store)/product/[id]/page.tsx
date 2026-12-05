@@ -24,7 +24,7 @@ interface Detail {
   freeShip: boolean;
   category: { id: number; name: string; parent: { id: number; name: string } | null };
   brand: { id: number; name: string; logo: string | null } | null;
-  shop: { id: number; name: string; city: string | null; isMall: boolean; rating: number; followers: number; createdAt: string; _count: { products: number } };
+  shop: { id: number; name: string; city: string | null; isMall: boolean; logo: string | null; rating: number; followers: number; createdAt: string; _count: { products: number } };
   reviews: { id: number; rating: number; content: string; tags: string[]; createdAt: string; user: { name: string } }[];
   related: ProductCard[];
 }
@@ -159,7 +159,12 @@ export default function ProductPage() {
       </div>
 
       <div className="card flex flex-wrap items-center gap-4 px-5 py-4">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-light font-bold text-brand">{initials(p.shop.name)}</div>
+        {p.shop.logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.shop.logo} alt="" className="h-14 w-14 rounded-full border border-line bg-white object-contain" />
+        ) : (
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-light font-bold text-brand">{initials(p.shop.name)}</div>
+        )}
         <div className="flex flex-col gap-0.5">
           <b>{p.shop.name}</b>
           <span className="text-xs text-muted">{p.shop.city} · ★ {p.shop.rating.toFixed(1)} · {vnd(p.shop.followers)} người theo dõi · {p.shop._count.products} sản phẩm</span>

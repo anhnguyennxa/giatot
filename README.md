@@ -91,10 +91,10 @@ Hoặc chạy toàn bộ bằng Docker: `docker compose up --build` (sau đó se
 | Vai trò | Email |
 |---|---|
 | Người mua | `an@giatot.vn` |
-| Người bán (Lumen Audio) | `lumen@giatot.vn` |
+| Người bán (Baseus Official Mall) | `lumen@giatot.vn` |
 | Quản trị | `admin@giatot.vn` |
 
-Mã voucher mẫu: `GIATOT50K`, `FREESHIP`, `GIAM40K`, `LUMEN50`, `NORA30`.
+Mã voucher mẫu: `GIATOT50K`, `FREESHIP`, `GIAM40K`, `BASEUS50`, `YODY30`.
 
 ## Tích hợp VNPay Sandbox
 

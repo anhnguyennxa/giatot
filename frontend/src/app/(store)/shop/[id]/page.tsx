@@ -30,9 +30,18 @@ export default function ShopPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="card overflow-hidden">
-        <div className="flex h-40 items-end bg-[linear-gradient(120deg,#FDEDE4,#FFF3D1)] px-5 py-3.5 text-xs text-muted">{shop.description}</div>
+        {shop.cover ? (
+          <div className="aspect-[23/10] max-h-80 w-full bg-cover bg-center" style={{ backgroundImage: `url(${shop.cover})` }} role="img" aria-label={`Ảnh bìa ${shop.name}`} />
+        ) : (
+          <div className="flex h-40 items-end bg-[linear-gradient(120deg,#FDEDE4,#FFF3D1)] px-5 py-3.5 text-xs text-muted">{shop.description}</div>
+        )}
         <div className="flex flex-wrap items-center gap-4 px-5 py-4">
-          <div className="-mt-14 flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-white bg-brand-light text-xl font-bold text-brand">{initials(shop.name)}</div>
+          {shop.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={shop.logo} alt="" className="-mt-14 h-[72px] w-[72px] rounded-full border-4 border-white bg-white object-contain shadow" />
+          ) : (
+            <div className="-mt-14 flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-white bg-brand-light text-xl font-bold text-brand">{initials(shop.name)}</div>
+          )}
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-2"><b className="text-lg">{shop.name}</b>{shop.isMall && <span className="rounded-sm bg-brand px-1.5 text-[10px] font-semibold text-white">Mall</span>}</div>
             <span className="text-xs text-muted">Đánh giá {shop.rating.toFixed(1)} · {vnd(shop.followers + (follow ? 1 : 0))} người theo dõi · {shop._count.products} sản phẩm · {shop.city}</span>

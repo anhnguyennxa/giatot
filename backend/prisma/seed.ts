@@ -36,16 +36,16 @@ const PRODUCTS_WITH_PHOTOS = 38;
 const productImages = (k: number) =>
   k < PRODUCTS_WITH_PHOTOS ? [1, 2, 3, 4].map((n) => `/images/products/p${k}-${n}.jpg`) : [img(k), img(`${k}-b`), img(`${k}-c`), img(`${k}-d`)];
 
-// [tên shop, email, thành phố, districtId, wardCode, mall]
-const SHOPS: [string, string, string, number, string, boolean][] = [
-  ['Lumen Audio', 'lumen@giatot.vn', 'TP. Hồ Chí Minh', 1442, '144201', true],
-  ['Nora Wear', 'nora@giatot.vn', 'Hà Nội', 1489, '148901', true],
-  ['Kito Home', 'kito@giatot.vn', 'Đà Nẵng', 1526, '152601', true],
-  ['Pure Skin', 'pure@giatot.vn', 'TP. Hồ Chí Minh', 1444, '144401', true],
-  ['Vento Sport', 'vento@giatot.vn', 'Cần Thơ', 1572, '157201', true],
-  ['Tiny Steps', 'tiny@giatot.vn', 'Hà Nội', 1493, '149301', false],
-  ['Paperlane', 'paper@giatot.vn', 'Vĩnh Long', 1560, '156001', false],
-  ['Bean & Co', 'bean@giatot.vn', 'Đà Nẵng', 1527, '152701', false],
+// [tên shop, email, thành phố, districtId, wardCode, mall, ảnh] – shop Mall thật trên Shopee, logo/bìa trong frontend/public/images/shops
+const SHOPS: [string, string, string, number, string, boolean, string][] = [
+  ['Baseus Official Mall', 'lumen@giatot.vn', 'TP. Hồ Chí Minh', 1442, '144201', true, 'baseus'],
+  ['YODY Official Store', 'nora@giatot.vn', 'Hà Nội', 1489, '148901', true, 'yody'],
+  ['Lock&Lock Official Store', 'kito@giatot.vn', 'Đà Nẵng', 1526, '152601', true, 'locknlock'],
+  ['La Roche-Posay Chính Hãng', 'pure@giatot.vn', 'TP. Hồ Chí Minh', 1444, '144401', true, 'laroche'],
+  ['adidas Official Store', 'vento@giatot.vn', 'Cần Thơ', 1572, '157201', true, 'adidas'],
+  ['Pigeon Official Store', 'tiny@giatot.vn', 'Hà Nội', 1493, '149301', true, 'pigeon'],
+  ['Nhà sách FAHASA', 'paper@giatot.vn', 'Vĩnh Long', 1560, '156001', true, 'fahasa'],
+  ['Orion VN Official Store', 'bean@giatot.vn', 'Đà Nẵng', 1527, '152701', true, 'orion'],
 ];
 
 // [tên, shop index, danh mục index, sub index, brand index, giá, giá gốc, kho, đã bán, flash, freeShip]
@@ -133,12 +133,13 @@ async function main() {
 
   console.log('Tạo cửa hàng...');
   const shops: Shop[] = [];
-  for (const [i, [name, email, city, districtId, wardCode, isMall]] of SHOPS.entries()) {
+  for (const [i, [name, email, city, districtId, wardCode, isMall, image]] of SHOPS.entries()) {
     const owner = await prisma.user.create({ data: { email, name: `Chủ shop ${name}`, phone: `09080000${i}${i}`, passwordHash, role: 'SELLER' } });
     shops.push(
       await prisma.shop.create({
         data: {
           ownerId: owner.id, name, city, districtId, wardCode, isMall, status: 'APPROVED',
+          logo: `/images/shops/${image}-logo.jpg`, cover: `/images/shops/${image}-cover.jpg`,
           description: `${name} - hàng chính hãng, giao nhanh toàn quốc.`,
           pickupAddress: `${10 + i} Đường số ${i + 1}, ${city}`, pickupPhone: `09080000${i}${i}`,
           followers: 12400 - i * 1300, rating: 4.9 - i * 0.05, balance: 4250000 - i * 300000,
@@ -201,9 +202,9 @@ async function main() {
       { code: 'FREESHIP', name: 'Miễn phí vận chuyển', kind: 'SHIPPING', discount: 30000, minOrder: 150000, quantity: 100000, used: 48210, expiresAt: in60 },
       { code: 'GIAM40K', name: 'Giảm 40.000đ đơn từ 200K', discount: 40000, minOrder: 200000, quantity: 5000, used: 1210, expiresAt: in60 },
       { code: 'BANMOI', name: 'Khách hàng mới giảm 20K', discount: 20000, minOrder: 0, quantity: 10000, used: 6120, active: false },
-      { code: 'LUMEN50', name: 'Lumen Audio giảm 50K đơn từ 300K', scope: 'SHOP', shopId: shops[0].id, discount: 50000, minOrder: 300000, quantity: 500, used: 128 },
-      { code: 'LUMEN20', name: 'Lumen Audio giảm 20K đơn từ 150K', scope: 'SHOP', shopId: shops[0].id, discount: 20000, minOrder: 150000, quantity: 1000, used: 342 },
-      { code: 'NORA30', name: 'Nora Wear giảm 30K', scope: 'SHOP', shopId: shops[1].id, discount: 30000, minOrder: 250000, quantity: 300, used: 41 },
+      { code: 'BASEUS50', name: 'Baseus giảm 50K đơn từ 300K', scope: 'SHOP', shopId: shops[0].id, discount: 50000, minOrder: 300000, quantity: 500, used: 128 },
+      { code: 'BASEUS20', name: 'Baseus giảm 20K đơn từ 150K', scope: 'SHOP', shopId: shops[0].id, discount: 20000, minOrder: 150000, quantity: 1000, used: 342 },
+      { code: 'YODY30', name: 'YODY giảm 30K', scope: 'SHOP', shopId: shops[1].id, discount: 30000, minOrder: 250000, quantity: 300, used: 41 },
     ],
   });
   await prisma.banner.createMany({
